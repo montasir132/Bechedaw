@@ -1,0 +1,51 @@
+import type { Metadata } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
+import { Toast } from "@heroui/react";
+import Navbar from "@/components/shared/navbar/Navbar";
+import PublicChrome from "@/components/shared/PublicChrome";
+import ChatbotWidget from "@/components/chatbot/ChatbotWidget";
+import "./globals.css";
+import Footer from "@/components/shared/footer/Footer";
+
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+export const metadata: Metadata = {
+  title: "Bechedaw.com — Community Buy & Sell Marketplace for Pre-Owned Goods",
+  description:
+    "Bechedaw is a community marketplace for pre-owned goods. Browse verified listings, buy safely with secure checkout, and sell what you no longer need.",
+  icons: { icon: "/icon.svg" },
+};
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html
+      lang="en"
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+    >
+      <body className="min-h-full flex flex-col">
+        {/* Public chrome hides itself on /dashboard (which has its own sidebar + navbar). */}
+        <PublicChrome>
+          <Navbar />
+        </PublicChrome>
+        {children}
+        <PublicChrome>
+          <Footer />
+        </PublicChrome>
+        {/* Single global HeroUI toast region: `toast.*` pushes to one shared
+            queue, so exactly one provider may be mounted anywhere in the app. */}
+        <Toast.Provider />
+        {/* Bechedaw Assistant: floating chat widget, mounted once app-wide.
+            It reads GET /assistantStatus (never key material) and POSTs to
+            /chat, which falls back to the local engine when Gemini isn't set. */}
+        <ChatbotWidget />
+      </body>
+    </html>
+  );
+}
