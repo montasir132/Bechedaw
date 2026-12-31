@@ -4,13 +4,15 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Menu, type MenuRootActions } from "@base-ui/react/menu";
 import { AnimatePresence, motion, type Variants } from "motion/react";
-import { ChevronDown, LayoutDashboard, LogOut, User } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import NavAvatar from "./NavAvatar";
 import {
   accountItemClass,
-  accountPaths,
-  dashboardPath,
+  getAccountMenu,
   logoutItemClass,
+  toNavIdentity,
+  type AccountLinkItem,
+  type AccountLogoutItem,
   type NavUser,
 } from "./nav-links";
 import { useSignOut } from "./useSignOut";
@@ -40,7 +42,10 @@ export default function UserDropdown({ user }: UserDropdownProps) {
   const actionsRef = useRef<MenuRootActions>(null);
   const router = useRouter();
   const { signOut, pending } = useSignOut();
-  const dashboard = dashboardPath(user.role);
+  // Single shared helper — identical to the mobile drawer's menu.
+  const menu = getAccountMenu(toNavIdentity(user));
+  const linkItems = menu.filter((item): item is AccountLinkItem => item.kind === "link");
+  const logout = menu.find((item): item is AccountLogoutItem => item.kind === "logout");
 
   const navigate = (href: string) => {
     setOpen(false);
@@ -95,51 +100,41 @@ export default function UserDropdown({ user }: UserDropdownProps) {
                   />
                 }
               >
-                <Menu.Item
-                  render={
-                    <motion.div
-                      variants={menuItem}
-                      className={accountItemClass}
-                      onClick={() => navigate(accountPaths.profile)}
-                    />
-                  }
-                >
-                  <User className="size-4" aria-hidden="true" />
-                  Profile
-                </Menu.Item>
-
-                {dashboard && (
+                {linkItems.map((item) => (
                   <Menu.Item
+                    key={item.href}
                     render={
                       <motion.div
                         variants={menuItem}
                         className={accountItemClass}
-                        onClick={() => navigate(dashboard)}
+                        onClick={() => navigate(item.href)}
                       />
                     }
                   >
-                    <LayoutDashboard className="size-4" aria-hidden="true" />
-                    Dashboard
+                    <item.icon className="size-4" aria-hidden="true" />
+                    {item.label}
                   </Menu.Item>
-                )}
+                ))}
 
                 <Menu.Separator
                   render={<motion.div variants={menuItem} className="mx-2 my-1 h-px bg-border" />}
                 />
 
-                <Menu.Item
-                  disabled={pending}
-                  render={
-                    <motion.div
-                      variants={menuItem}
-                      className={logoutItemClass}
-                      onClick={() => void signOut()}
-                    />
-                  }
-                >
-                  <LogOut className="size-4" aria-hidden="true" />
-                  Logout
-                </Menu.Item>
+                {logout && (
+                  <Menu.Item
+                    disabled={pending}
+                    render={
+                      <motion.div
+                        variants={menuItem}
+                        className={logoutItemClass}
+                        onClick={() => void signOut()}
+                      />
+                    }
+                  >
+                    <logout.icon className="size-4" aria-hidden="true" />
+                    {logout.label}
+                  </Menu.Item>
+                )}
               </Menu.Popup>
             </Menu.Positioner>
           </Menu.Portal>

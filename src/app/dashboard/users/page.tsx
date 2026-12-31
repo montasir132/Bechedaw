@@ -23,6 +23,7 @@ import EmptyState from "@/components/dashboard/EmptyState";
 import ErrorState from "@/components/dashboard/ErrorState";
 import LoadingState from "@/components/dashboard/LoadingState";
 import { RoleGuard, useDashboardSearch, useDashboardUser } from "@/components/dashboard/dashboard-user";
+import { normalizeRole } from "@/components/shared/navbar/nav-links";
 
 const PAGE_SIZE = 10;
 
@@ -35,14 +36,6 @@ const ROLE_OPTIONS = [
 
 const selectClass =
   "h-10 rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15";
-
-/** Legacy Better Auth role spellings → canonical marketplace roles. */
-const normalizeRole = (raw: string): "user" | "seller" | "admin" | string => {
-  const r = raw.trim().toLowerCase();
-  if (r === "customer") return "user";
-  if (r === "vendor") return "seller";
-  return r;
-};
 
 const ROLE_LABELS: Record<string, string> = { user: "Buyer", seller: "Seller", admin: "Admin" };
 
@@ -245,7 +238,7 @@ function ManageUsersContent() {
                             : "border-border bg-muted text-muted-foreground"
                       }`}
                     >
-                      {ROLE_LABELS[role] ?? role}
+                      {role ? ROLE_LABELS[role] ?? role : "—"}
                     </span>
                   </td>
                   <td className="px-4 py-3">

@@ -8,22 +8,26 @@ import {
   LayoutDashboard,
   ListChecks,
   Package,
-  PlusCircle,
   Settings,
   ShoppingBag,
   Star,
-  Tags,
   Users,
 } from "lucide-react";
-import type { UserRole } from "@/components/shared/navbar/nav-links";
+import type { SellerStatus, UserRole } from "@/components/shared/navbar/nav-links";
 
-/** The signed-in dashboard user, normalized server-side from the Better Auth session. */
+/**
+ * The signed-in dashboard user, normalized server-side from the Better
+ * session. `sellerStatus`/`sellerSuspended` come from the shared `user`
+ * document (src/lib/seller-flags.ts), not from the auth session.
+ */
 export interface DashboardUser {
   id: string;
   name: string;
   email: string;
   image: string | null;
   role: UserRole;
+  sellerStatus: SellerStatus | null;
+  sellerSuspended: boolean;
 }
 
 export interface DashboardNavItem {
@@ -40,37 +44,37 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 
 /**
  * Role-specific sidebar navigation. One shared dashboard layout renders
- * whichever list matches the session role.
+ * whichever list matches the session role — kept in lockstep with the
+ * navbar account menus (nav-links.ts#getAccountMenu):
  * - user:   buying tools (orders, wishlist, reviews)
- * - seller: listing + order management (listings enter admin moderation)
- * - admin:  platform moderation, users, payments, analytics
+ * - seller: listing + sales tools (My Purchases reuses /dashboard/orders)
+ * - admin:  platform management (users, sellers, listings, orders,
+ *           subscriptions, analytics)
+ * Logout lives in the sidebar footer (all roles), not in these lists.
  */
 export const DASHBOARD_NAV: Record<UserRole, DashboardNavItem[]> = {
   user: [
-    { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
+    { label: "Buyer Dashboard", href: "/dashboard", icon: LayoutDashboard },
     { label: "My Orders", href: "/dashboard/orders", icon: ShoppingBag },
     { label: "Wishlist", href: "/dashboard/wishlist", icon: Heart },
-    { label: "My Reviews", href: "/dashboard/reviews", icon: Star },
+    { label: "Reviews", href: "/dashboard/reviews", icon: Star },
     { label: "Profile", href: "/dashboard/profile", icon: Settings },
   ],
   seller: [
-    { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
+    { label: "Seller Dashboard", href: "/dashboard", icon: LayoutDashboard },
     { label: "My Listings", href: "/dashboard/listings", icon: Package },
-    { label: "Add Listing", href: "/dashboard/listings/new", icon: PlusCircle },
-    { label: "Orders", href: "/dashboard/seller-orders", icon: ClipboardList },
-    { label: "Seller Application", href: "/dashboard/application", icon: FileCheck2 },
+    { label: "My Sales", href: "/dashboard/seller-orders", icon: ClipboardList },
+    { label: "My Purchases", href: "/dashboard/orders", icon: ShoppingBag },
     { label: "Subscription", href: "/dashboard/subscription", icon: CreditCard },
     { label: "Profile", href: "/dashboard/profile", icon: Settings },
   ],
   admin: [
-    { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
-    { label: "Listing Moderation", href: "/dashboard/moderation", icon: ListChecks },
+    { label: "Admin Dashboard", href: "/dashboard", icon: LayoutDashboard },
+    { label: "User Management", href: "/dashboard/users", icon: Users },
+    { label: "Seller Management", href: "/dashboard/applications", icon: FileCheck2 },
+    { label: "Listing Management", href: "/dashboard/moderation", icon: ListChecks },
     { label: "Orders", href: "/dashboard/all-orders", icon: ShoppingBag },
-    { label: "Seller Applications", href: "/dashboard/applications", icon: FileCheck2 },
-    { label: "Users", href: "/dashboard/users", icon: Users },
-    { label: "Payments", href: "/dashboard/payments", icon: CreditCard },
-    { label: "Categories", href: "/dashboard/categories", icon: Tags },
-    { label: "Reviews", href: "/dashboard/reviews", icon: Star },
+    { label: "Subscriptions", href: "/dashboard/payments", icon: CreditCard },
     { label: "Analytics", href: "/dashboard/analytics", icon: BarChart3 },
     { label: "Profile", href: "/dashboard/profile", icon: Settings },
   ],

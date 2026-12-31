@@ -91,7 +91,13 @@ interface DashboardNavbarProps {
 export default function DashboardNavbar({ onToggleSidebar }: DashboardNavbarProps) {
   const user = useDashboardUser();
   const { state: search, setQuery } = useNavbarSearch();
-  const navUser: NavUser = { name: user.name, image: user.image, role: user.role };
+  const navUser: NavUser = {
+    name: user.name,
+    image: user.image,
+    role: user.role,
+    sellerStatus: user.sellerStatus,
+    sellerSuspended: user.sellerSuspended,
+  };
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur-md">

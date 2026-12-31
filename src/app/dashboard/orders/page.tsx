@@ -423,8 +423,9 @@ function MyOrdersContent() {
 }
 
 export default function MyOrdersPage() {
+  // Buyers see their orders; sellers see their purchases ("My Purchases").
   return (
-    <RoleGuard allow={["user"]}>
+    <RoleGuard allow={["user", "seller"]}>
       <MyOrdersContent />
     </RoleGuard>
   );

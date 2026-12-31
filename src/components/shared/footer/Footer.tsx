@@ -17,7 +17,17 @@ const gridVariants: Variants = {
   show: { transition: { staggerChildren: 0.08, delayChildren: 0.05 } },
 };
 
-export default function Footer() {
+interface FooterProps {
+  /** False for signed-in sellers/admins (server-computed). */
+  showSellerCta?: boolean;
+}
+
+export default function Footer({ showSellerCta = true }: FooterProps) {
+  // Marketing quick link — hidden for sellers/admins, kept for guests/buyers.
+  const links = showSellerCta
+    ? quickLinks
+    : quickLinks.filter((link) => link.href !== "/become-seller");
+
   return (
     <footer className="border-t border-border bg-muted">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
@@ -32,7 +42,7 @@ export default function Footer() {
             <FooterBrand />
           </motion.div>
           <motion.div variants={columnVariants}>
-            <FooterLinks title="Quick Links" links={quickLinks} />
+            <FooterLinks title="Quick Links" links={links} />
           </motion.div>
           <motion.div variants={columnVariants}>
             <FooterLinks title="Customer Support" links={supportLinks} />

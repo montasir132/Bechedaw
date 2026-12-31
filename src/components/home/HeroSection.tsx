@@ -24,7 +24,12 @@ const imageVariants: Variants = {
 
 const floatTransition = { duration: 3.2, repeat: Infinity, ease: "easeInOut" as const };
 
-export default function HeroSection() {
+interface HeroSectionProps {
+  /** False for signed-in sellers/admins (computed server-side; guests keep it). */
+  showSellerCta?: boolean;
+}
+
+export default function HeroSection({ showSellerCta = true }: HeroSectionProps) {
   return (
     <section aria-labelledby="hero-heading" className="relative overflow-hidden">
       {/* decorative background blobs */}
@@ -82,15 +87,17 @@ export default function HeroSection() {
                 aria-hidden="true"
               />
             </Button>
-            <Button
-              nativeButton={false}
-              variant="outline"
-              className="h-12 gap-2 rounded-full border-primary/40 px-8 text-base font-semibold text-primary hover:border-primary hover:bg-pink-light hover:text-primary"
-              render={<Link href="/become-seller" />}
-            >
-              Become a Seller
-              <ChevronRight className="size-4" aria-hidden="true" />
-            </Button>
+            {showSellerCta && (
+              <Button
+                nativeButton={false}
+                variant="outline"
+                className="h-12 gap-2 rounded-full border-primary/40 px-8 text-base font-semibold text-primary hover:border-primary hover:bg-pink-light hover:text-primary"
+                render={<Link href="/become-seller" />}
+              >
+                Become a Seller
+                <ChevronRight className="size-4" aria-hidden="true" />
+              </Button>
+            )}
           </motion.div>
 
           <motion.ul

@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion, type Variants } from "motion/react";
-import { LayoutDashboard, LogOut, User } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "cn";
 import NavAvatar from "./NavAvatar";
@@ -10,8 +9,11 @@ import PublicNavLinks from "./PublicNavLinks";
 import {
   accountItemClass,
   accountPaths,
-  dashboardPath,
+  getAccountMenu,
   logoutItemClass,
+  toNavIdentity,
+  type AccountLinkItem,
+  type AccountLogoutItem,
   type NavUser,
 } from "./nav-links";
 import { useSignOut } from "./useSignOut";
@@ -30,7 +32,10 @@ interface MobileNavDrawerProps {
 
 export default function MobileNavDrawer({ open, onOpenChange, user }: MobileNavDrawerProps) {
   const { signOut, pending } = useSignOut();
-  const dashboard = dashboardPath(user?.role ?? null);
+  // Same shared helper as the desktop dropdown — menus can never diverge.
+  const menu = user ? getAccountMenu(toNavIdentity(user)) : [];
+  const linkItems = menu.filter((item): item is AccountLinkItem => item.kind === "link");
+  const logout = menu.find((item): item is AccountLogoutItem => item.kind === "logout");
   const reduced = useReducedMotion();
 
   const drawerVariants: Variants = {
@@ -80,6 +85,7 @@ export default function MobileNavDrawer({ open, onOpenChange, user }: MobileNavD
 
             <nav aria-label="Mobile" className="px-3 py-2">
               <PublicNavLinks
+                user={user}
                 className="flex-col"
                 itemClassName="px-4 py-3 text-[15px]"
                 itemVariants={drawerItem}
@@ -89,36 +95,31 @@ export default function MobileNavDrawer({ open, onOpenChange, user }: MobileNavD
             <motion.div variants={drawerItem} className="border-t border-border p-4">
               {user ? (
                 <div className="flex flex-col gap-1">
-                  <Link
-                    href={accountPaths.profile}
-                    className={accountItemClass}
-                    onClick={() => onOpenChange(false)}
-                  >
-                    <User className="size-4" aria-hidden="true" />
-                    Profile
-                  </Link>
-                  {dashboard && (
+                  {linkItems.map((item) => (
                     <Link
-                      href={dashboard}
+                      key={item.href}
+                      href={item.href}
                       className={accountItemClass}
                       onClick={() => onOpenChange(false)}
                     >
-                      <LayoutDashboard className="size-4" aria-hidden="true" />
-                      Dashboard
+                      <item.icon className="size-4" aria-hidden="true" />
+                      {item.label}
                     </Link>
+                  ))}
+                  {logout && (
+                    <button
+                      type="button"
+                      className={logoutItemClass}
+                      disabled={pending}
+                      onClick={() => {
+                        onOpenChange(false);
+                        void signOut();
+                      }}
+                    >
+                      <logout.icon className="size-4" aria-hidden="true" />
+                      {logout.label}
+                    </button>
                   )}
-                  <button
-                    type="button"
-                    className={logoutItemClass}
-                    disabled={pending}
-                    onClick={() => {
-                      onOpenChange(false);
-                      void signOut();
-                    }}
-                  >
-                    <LogOut className="size-4" aria-hidden="true" />
-                    Logout
-                  </button>
                 </div>
               ) : (
                 <div className="flex flex-row gap-2">

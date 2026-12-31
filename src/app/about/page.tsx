@@ -12,6 +12,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { getSessionRole } from "@/lib/session-role";
+import { shouldShowSellerCta } from "@/components/shared/navbar/nav-links";
 
 export const metadata: Metadata = {
   title: "About | Bechedaw.com",
@@ -46,7 +48,9 @@ const values = [
   },
 ];
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  // Sellers/admins don't get the "Become a Seller" marketing CTA here.
+  const showSellerCta = shouldShowSellerCta(await getSessionRole());
   return (
     <main className="flex-1">
       {/* ---------- hero ---------- */}
@@ -85,14 +89,16 @@ export default function AboutPage() {
                   aria-hidden="true"
                 />
               </Button>
-              <Button
-                nativeButton={false}
-                variant="outline"
-                className="h-12 gap-2 rounded-full border-primary/40 px-8 text-base font-semibold text-primary hover:border-primary hover:bg-pink-light hover:text-primary"
-                render={<Link href="/become-seller" />}
-              >
-                Become a Seller
-              </Button>
+              {showSellerCta && (
+                <Button
+                  nativeButton={false}
+                  variant="outline"
+                  className="h-12 gap-2 rounded-full border-primary/40 px-8 text-base font-semibold text-primary hover:border-primary hover:bg-pink-light hover:text-primary"
+                  render={<Link href="/become-seller" />}
+                >
+                  Become a Seller
+                </Button>
+              )}
             </div>
           </div>
         </div>

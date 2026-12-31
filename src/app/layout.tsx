@@ -4,6 +4,8 @@ import { Toast } from "@heroui/react";
 import Navbar from "@/components/shared/navbar/Navbar";
 import PublicChrome from "@/components/shared/PublicChrome";
 import ChatbotWidget from "@/components/chatbot/ChatbotWidget";
+import { getSessionRole } from "@/lib/session-role";
+import { shouldShowSellerCta } from "@/components/shared/navbar/nav-links";
 import "./globals.css";
 import Footer from "@/components/shared/footer/Footer";
 
@@ -23,7 +25,11 @@ export const metadata: Metadata = {
     "Bechedaw is a community marketplace for pre-owned goods. Browse verified listings, buy safely with secure checkout, and sell what you no longer need.",
   icons: { icon: "/icon.svg" },
 };
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Sellers/admins don't see the footer's "Become a Seller" quick link;
+  // guests and buyers keep it (visibility only, not authorization).
+  const showSellerCta = shouldShowSellerCta(await getSessionRole());
+
   return (
     <html
       lang="en"
@@ -36,7 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </PublicChrome>
         {children}
         <PublicChrome>
-          <Footer />
+          <Footer showSellerCta={showSellerCta} />
         </PublicChrome>
         {/* Single global HeroUI toast region: `toast.*` pushes to one shared
             queue, so exactly one provider may be mounted anywhere in the app. */}

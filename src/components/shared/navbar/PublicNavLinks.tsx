@@ -5,25 +5,29 @@ import { usePathname } from "next/navigation";
 import { useId } from "react";
 import { motion, type Variants } from "motion/react";
 import { cn } from "cn";
-import { publicNavLinks } from "./nav-links";
+import { getPublicNavLinks, toNavIdentity, type NavUser } from "./nav-links";
 
 interface PublicNavLinksProps {
+  /** Signed-in user (null/undefined = guest). Drives the seller entry. */
+  user?: NavUser | null;
   className?: string;
   itemClassName?: string;
   itemVariants?: Variants;
 }
 
 export default function PublicNavLinks({
+  user,
   className,
   itemClassName,
   itemVariants,
 }: PublicNavLinksProps) {
   const pathname = usePathname();
   const indicatorId = useId();
+  const links = getPublicNavLinks(toNavIdentity(user));
 
   return (
     <ul className={cn("flex gap-1", className)}>
-      {publicNavLinks.map((link) => {
+      {links.map((link) => {
         const active = pathname === link.href;
 
         return (

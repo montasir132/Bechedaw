@@ -28,7 +28,7 @@ export default function DesktopNavbar({ user }: DesktopNavbarProps) {
           aria-label="Main"
           className="absolute inset-y-0 left-1/2 flex -translate-x-1/2 items-center"
         >
-          <PublicNavLinks />
+          <PublicNavLinks user={user} />
         </nav>
 
         <div className="flex items-center gap-2">
