@@ -14,6 +14,7 @@ import type { DashboardUser } from "./dashboard-nav";
 import { DashboardUserProvider, SearchProvider, type SearchState } from "./dashboard-user";
 import DashboardSidebar from "./DashboardSidebar";
 import DashboardNavbar from "./DashboardNavbar";
+import WebsiteFeedbackPrompt from "@/components/feedback/WebsiteFeedbackPrompt";
 
 const SIDEBAR_KEY = "bechedaw-sidebar-collapsed";
 
@@ -121,6 +122,8 @@ export default function DashboardShell({ user, children }: DashboardShellProps) 
               <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
             </div>
           </div>
+          {/* 5-star website feedback popup (7-day cooldown, server + local). */}
+          <WebsiteFeedbackPrompt />
         </SearchProvider>
       </DashboardUserProvider>
     </MotionConfig>

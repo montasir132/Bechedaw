@@ -4,6 +4,7 @@ import { Toast } from "@heroui/react";
 import Navbar from "@/components/shared/navbar/Navbar";
 import PublicChrome from "@/components/shared/PublicChrome";
 import ChatbotWidget from "@/components/chatbot/ChatbotWidget";
+import PageViewTracker from "@/components/analytics/PageViewTracker";
 import { getSessionRole } from "@/lib/session-role";
 import { shouldShowSellerCta } from "@/components/shared/navbar/nav-links";
 import "./globals.css";
@@ -51,6 +52,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             It reads GET /assistantStatus (never key material) and POSTs to
             /chat, which falls back to the local engine when Gemini isn't set. */}
         <ChatbotWidget />
+        {/* Anonymous page-view counter for admin analytics (public pages only). */}
+        <PageViewTracker />
       </body>
     </html>
   );

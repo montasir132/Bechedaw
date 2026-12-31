@@ -5,12 +5,15 @@ import {
   CreditCard,
   FileCheck2,
   Heart,
+  KeyRound,
   LayoutDashboard,
   ListChecks,
   LogOut,
+  MessageSquareHeart,
   Package,
   Settings,
   ShoppingBag,
+  Star,
   Users,
 } from "lucide-react";
 
@@ -169,8 +172,12 @@ export function getAccountMenu(identity: NavIdentity): AccountMenuItem[] {
       { kind: "link", label: "Seller Management", href: "/dashboard/applications", icon: FileCheck2 },
       { kind: "link", label: "Listing Management", href: "/dashboard/moderation", icon: ListChecks },
       { kind: "link", label: "Orders", href: "/dashboard/all-orders", icon: ClipboardList },
-      { kind: "link", label: "Subscriptions", href: "/dashboard/payments", icon: CreditCard },
+      { kind: "link", label: "Subscriptions", href: "/dashboard/subscriptions", icon: CreditCard },
+      { kind: "link", label: "Payments", href: "/dashboard/payments", icon: CreditCard },
+      { kind: "link", label: "Reviews", href: "/dashboard/reviews", icon: Star },
+      { kind: "link", label: "Feedback", href: "/dashboard/feedback", icon: MessageSquareHeart },
       { kind: "link", label: "Analytics", href: "/dashboard/analytics", icon: BarChart3 },
+      { kind: "link", label: "Password Resets", href: "/dashboard/password-resets", icon: KeyRound },
       { kind: "link", label: "Profile", href: accountPaths.profile, icon: Settings },
       logoutItem,
     ];
@@ -182,6 +189,9 @@ export function getAccountMenu(identity: NavIdentity): AccountMenuItem[] {
       { kind: "link", label: "My Listings", href: "/dashboard/listings", icon: Package },
       { kind: "link", label: "My Sales", href: "/dashboard/seller-orders", icon: ClipboardList },
       { kind: "link", label: "My Purchases", href: "/dashboard/orders", icon: ShoppingBag },
+      { kind: "link", label: "Analytics", href: "/dashboard/analytics", icon: BarChart3 },
+      { kind: "link", label: "Reviews", href: "/dashboard/reviews", icon: Star },
+      { kind: "link", label: "Subscription", href: "/dashboard/subscription", icon: CreditCard },
       { kind: "link", label: "Profile", href: accountPaths.profile, icon: Settings },
       logoutItem,
     ];
@@ -191,6 +201,8 @@ export function getAccountMenu(identity: NavIdentity): AccountMenuItem[] {
     { kind: "link", label: "Buyer Dashboard", href: "/dashboard", icon: LayoutDashboard },
     { kind: "link", label: "My Orders", href: "/dashboard/orders", icon: ShoppingBag },
     { kind: "link", label: "Wishlist", href: "/dashboard/wishlist", icon: Heart },
+    { kind: "link", label: "Reviews", href: "/dashboard/reviews", icon: Star },
+    { kind: "link", label: "Analytics", href: "/dashboard/analytics", icon: BarChart3 },
     { kind: "link", label: "Profile", href: accountPaths.profile, icon: Settings },
     logoutItem,
   ];
