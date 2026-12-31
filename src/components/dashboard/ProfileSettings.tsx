@@ -20,6 +20,7 @@ import { useDashboardUser } from "./dashboard-user";
 import StatusBadge from "./StatusBadge";
 import LoadingState from "./LoadingState";
 import ErrorState from "./ErrorState";
+import ChangePassword from "./ChangePassword";
 
 const inputClass =
   "w-full rounded-xl border border-border bg-card px-3.5 text-[15px] text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:cursor-not-allowed disabled:bg-muted/60 disabled:text-muted-foreground";
@@ -129,6 +130,7 @@ export default function ProfileSettings() {
   };
 
   return (
+    <div className="space-y-6">
     <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
       {/* Avatar / identity card */}
       <aside className="h-fit rounded-2xl border border-border bg-card p-6 text-center">
@@ -266,6 +268,8 @@ export default function ProfileSettings() {
           </button>
         </div>
       </form>
+    </div>
+    <ChangePassword />
     </div>
   );
 }

@@ -226,6 +226,15 @@ export default function SignInForm({ next = null }: SignInFormProps) {
           error={errors.password}
         />
 
+        <motion.div variants={fieldVariants} className="-mt-2 flex justify-end">
+          <Link
+            href="/forgot-password"
+            className={cn("text-sm font-bold text-primary underline-offset-4 hover:underline", focusRingCls)}
+          >
+            Forgot password?
+          </Link>
+        </motion.div>
+
         <motion.div variants={fieldVariants}>
           <label
             htmlFor="si-remember"
