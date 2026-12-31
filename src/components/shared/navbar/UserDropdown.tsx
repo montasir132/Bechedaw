@@ -18,13 +18,16 @@ import {
 import { useSignOut } from "./useSignOut";
 
 const menuContainer: Variants = {
-  hidden: { opacity: 0, y: -4 },
+  // Origin-aware: the popup sits below-right of the avatar trigger and
+  // scales out from that top-right corner (see transformOrigin below).
+  hidden: { opacity: 0, y: -4, scale: 0.96 },
   show: {
     opacity: 1,
     y: 0,
+    scale: 1,
     transition: { staggerChildren: 0.04, delayChildren: 0.05 },
   },
-  exit: { opacity: 0, y: -4, transition: { duration: 0.15 } },
+  exit: { opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.15 } },
 };
 
 const menuItem: Variants = {
@@ -96,6 +99,7 @@ export default function UserDropdown({ user }: UserDropdownProps) {
                     initial="hidden"
                     animate="show"
                     exit="exit"
+                    style={{ transformOrigin: "top right" }}
                     className="min-w-56 rounded-xl border border-border bg-card p-1 shadow-lg"
                   />
                 }

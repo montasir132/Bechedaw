@@ -9,7 +9,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Heart, Loader2, ShoppingCart, TriangleAlert } from "lucide-react";
+import { Loader2, ShoppingCart, TriangleAlert } from "lucide-react";
+import { LiquidHeart, Magnetic } from "@/components/shared/motion-primitives";
 import { toast } from "@heroui/react";
 import { createCheckout, fetchWishlist, formatPrice, toggleWishlist, type Listing } from "@/lib/marketplace-api";
 import { ApiError } from "@/lib/menu-api";
@@ -167,14 +168,16 @@ export default function ListingActions({ listing, viewer }: ListingActionsProps)
       )}
 
       <div className="flex flex-wrap gap-3">
-        <Button
-          type="button"
-          onClick={onBuyNow}
-          className="h-12 flex-1 gap-2 rounded-xl bg-primary px-6 text-[15px] font-bold text-white hover:bg-primary-hover sm:flex-none sm:px-8"
-        >
-          <ShoppingCart className="size-4" aria-hidden="true" />
-          Buy Now — {formatPrice(listing.price)}
-        </Button>
+        <Magnetic className="flex-1 sm:flex-none">
+          <Button
+            type="button"
+            onClick={onBuyNow}
+            className="h-12 w-full gap-2 rounded-xl bg-primary px-6 text-[15px] font-bold text-white hover:bg-primary-hover sm:w-auto sm:px-8"
+          >
+            <ShoppingCart className="size-4" aria-hidden="true" />
+            Buy Now - {formatPrice(listing.price)}
+          </Button>
+        </Magnetic>
 
         <Button
           type="button"
@@ -189,7 +192,7 @@ export default function ListingActions({ listing, viewer }: ListingActionsProps)
               : "border-border text-foreground hover:bg-pink-light hover:text-primary"
           }`}
         >
-          <Heart className={`size-4 ${wishedActive ? "fill-current" : ""}`} aria-hidden="true" />
+          <LiquidHeart active={wishedActive} />
           {wishedActive ? "Saved" : "Save"}
         </Button>
       </div>

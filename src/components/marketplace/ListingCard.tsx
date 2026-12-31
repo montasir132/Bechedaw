@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Eye, MapPin, Package, Star } from "lucide-react";
 import { formatPrice, type Listing } from "@/lib/marketplace-api";
 import { CONDITION_LABELS, CONDITION_TONES } from "./marketplace-data";
+import { VelocityTilt } from "@/components/shared/motion-primitives";
 
 interface ListingCardProps {
   listing: Listing;
@@ -20,6 +21,7 @@ export default function ListingCard({ listing, className }: ListingCardProps) {
   const rated = listing.rating.count > 0;
 
   return (
+    <VelocityTilt className="h-full">
     <Link
       href={`/listing/${listing.id}`}
       className={`group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow)] transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_12px_28px_rgba(22,101,52,0.14)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${className ?? ""}`}
@@ -92,5 +94,6 @@ export default function ListingCard({ listing, className }: ListingCardProps) {
         </div>
       </div>
     </Link>
+    </VelocityTilt>
   );
 }

@@ -14,11 +14,13 @@ import UserDropdown from "@/components/shared/navbar/UserDropdown";
 import type { NavUser } from "@/components/shared/navbar/nav-links";
 import DashboardBreadcrumb from "./DashboardBreadcrumb";
 import { useDashboardUser, useNavbarSearch } from "./dashboard-user";
+import { SquashToggle } from "@/components/shared/motion-primitives";
 
+/** Origin-aware popups: anchored bottom (trigger above the panel). */
 const popup: Variants = {
-  hidden: { opacity: 0, y: -4 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.18 } },
-  exit: { opacity: 0, y: -4, transition: { duration: 0.15 } },
+  hidden: { opacity: 0, y: -4, scale: 0.96 },
+  show: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.18 } },
+  exit: { opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.15 } },
 };
 
 const searchInputClass =
@@ -62,6 +64,7 @@ function NotificationBell() {
                     initial="hidden"
                     animate="show"
                     exit="exit"
+                    style={{ transformOrigin: "top right" }}
                     className="w-64 rounded-xl border border-border bg-card p-1 shadow-lg"
                   />
                 }
@@ -91,6 +94,8 @@ interface DashboardNavbarProps {
 export default function DashboardNavbar({ onToggleSidebar }: DashboardNavbarProps) {
   const user = useDashboardUser();
   const { state: search, setQuery } = useNavbarSearch();
+  // SearchExpand: the field widens smoothly while focused (desktop only).
+  const [searchFocused, setSearchFocused] = useState(false);
   const navUser: NavUser = {
     name: user.name,
     image: user.image,
@@ -108,16 +113,26 @@ export default function DashboardNavbar({ onToggleSidebar }: DashboardNavbarProp
           aria-label="Toggle navigation menu"
           className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-foreground outline-none transition-colors hover:bg-pink-light hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
-          <MenuIcon className="size-5 lg:hidden" aria-hidden="true" />
-          <PanelLeft className="hidden size-5 lg:block" aria-hidden="true" />
+          <SquashToggle>
+            <MenuIcon className="size-5 lg:hidden" aria-hidden="true" />
+            <PanelLeft className="hidden size-5 lg:block" aria-hidden="true" />
+          </SquashToggle>
         </button>
 
         <DashboardBreadcrumb />
 
         {search.placeholder ? (
-          <label className="order-last w-full sm:order-none sm:w-52 lg:w-64">
+          <motion.label
+            className="order-last w-full sm:order-none sm:w-auto"
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
+          >
             <span className="sr-only">{search.placeholder}</span>
-            <span className="relative block">
+            <span
+              className={`relative block transition-[width] duration-300 ease-out motion-reduce:transition-none ${
+                searchFocused ? "sm:w-80 lg:w-88" : "sm:w-52 lg:w-64"
+              }`}
+            >
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
@@ -127,10 +142,11 @@ export default function DashboardNavbar({ onToggleSidebar }: DashboardNavbarProp
                 value={search.query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={search.placeholder}
+                aria-label={search.placeholder}
                 className={`${searchInputClass} pl-9`}
               />
             </span>
-          </label>
+          </motion.label>
         ) : null}
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">

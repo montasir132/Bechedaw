@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { MessageSquareText, Store } from "lucide-react";
 import { ApiError } from "@/lib/menu-api";
 import { fetchSellerReviews, formatDate, type Review } from "@/lib/marketplace-api";
+import { SkeletonHandoff } from "@/components/shared/motion-primitives";
 import { Stars } from "./ReviewsSection";
 
 interface SellerReviewsProps {
@@ -58,9 +59,19 @@ export default function SellerReviews({ sellerId, sellerName }: SellerReviewsPro
         <p className="mt-4 rounded-2xl border border-dashed border-danger/50 bg-danger/5 px-4 py-3 text-sm font-semibold text-danger">
           {error}
         </p>
-      ) : !data ? (
-        <div className="mt-4 h-20 animate-pulse rounded-2xl border border-border bg-muted/40" aria-hidden="true" />
-      ) : data.items.length === 0 ? (
+      ) : (
+        <SkeletonHandoff
+          loading={!data}
+          label="Loading seller reviews"
+          skeleton={
+            <div className="mt-4 grid gap-4 md:grid-cols-2" aria-hidden="true">
+              {[0, 1].map((i) => (
+                <div key={i} className="h-28 animate-pulse rounded-2xl border border-border bg-muted/40" />
+              ))}
+            </div>
+          }
+        >
+          {!data ? null : data.items.length === 0 ? (
         <div className="mt-4 flex flex-col items-center rounded-2xl border border-dashed border-border bg-card px-6 py-8 text-center">
           <MessageSquareText className="size-7 text-muted-foreground" aria-hidden="true" />
           <p className="mt-2 text-sm font-bold">No seller reviews yet</p>
@@ -91,6 +102,8 @@ export default function SellerReviews({ sellerId, sellerName }: SellerReviewsPro
             </li>
           ))}
         </ul>
+          )}
+        </SkeletonHandoff>
       )}
     </section>
   );
