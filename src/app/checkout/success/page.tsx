@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { verifyOrderPayment, type Order } from "@/lib/marketplace-api";
+import { fetchOrderDetailsWithToken, verifyOrderPayment, type Order } from "@/lib/marketplace-api";
 import { ApiError } from "@/lib/menu-api";
 import Link from "next/link";
 
@@ -17,7 +17,8 @@ export default async function CheckoutSuccess({
   const { session_id } = await searchParams;
 
   // Verification needs the signed-in user (Better Auth session cookie).
-  const session = await auth.api.getSession({ headers: await headers() });
+  const hdrs = await headers();
+  const session = await auth.api.getSession({ headers: hdrs });
   const user = session?.user;
   if (!user) {
     const back = `/checkout/success?session_id=${encodeURIComponent(session_id ?? "")}`;
@@ -40,15 +41,36 @@ export default async function CheckoutSuccess({
   let message = "";
   let order: Order | null = null;
 
+  // This is a Server Component: the browser authClient cannot mint a JWT
+  // here (that was the "Token Error: {}" bug). Mint the JWT server-side from
+  // the same session cookie instead, then call the backend with it. Payment
+  // itself is still verified by the backend (Stripe session lookup +
+  // idempotent finalize) — never trusted from this redirect.
+  let token: string | null = null;
   try {
-    const result = await verifyOrderPayment(session_id);
+    const t = await auth.api.getToken({ headers: hdrs });
+    token = t?.token ?? null;
+  } catch {
+    token = null;
+  }
+  if (!token) {
+    status = "failed";
+    message = "Your session couldn't be verified. Please sign in again, then check your orders page — a completed payment is confirmed by the backend automatically.";
+    return (
+      <main className="mx-auto w-full max-w-xl px-4 py-10 sm:py-16">
+        <CheckoutResult status={status} message={message} order={null} />
+      </main>
+    );
+  }
+
+  try {
+    const result = await verifyOrderPayment(session_id, token);
     if (result.paymentStatus === "paid") {
       status = "success";
       message = "Your payment was successful! The order has been confirmed.";
-      // Fetch order details for display.
+      // Fetch order details for display (same server-minted token).
       try {
-        const orderDetail = await fetchOrderDetails(result.orderId);
-        order = orderDetail;
+        order = await fetchOrderDetailsWithToken(result.orderId, token);
       } catch {
         // Order fetch failed but payment succeeded.
       }
@@ -79,18 +101,6 @@ export default async function CheckoutSuccess({
       <CheckoutResult status={status} message={message} order={order} />
     </main>
   );
-}
-
-async function fetchOrderDetails(orderId: string): Promise<Order> {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/getOrderDetails/${orderId}`, {
-    headers: { "Content-Type": "application/json" },
-    // Note: This is a server component, so we can't use authedRequest directly.
-    // In production, you'd use the server-side auth token or a different approach.
-    // For now, we'll rely on the verifyOrderPayment result.
-  });
-  if (!res.ok) throw new Error("Failed to fetch order");
-  const json = await res.json();
-  return json.data;
 }
 
 function CheckoutResult({

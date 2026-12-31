@@ -136,8 +136,16 @@ export async function authedRequest(url: string, init?: RequestInit): Promise<un
   let token: string;
   try {
     token = await getAuthToken();
-  } catch {
-    throw new ApiError("Your session couldn't be verified. Please sign in again.", 401);
+  } catch (e) {
+    // Preserve the meaningful token-retrieval message (sign-in guidance)
+    // instead of replacing every failure with the same generic text.
+    const message =
+      e instanceof ApiError
+        ? e.message
+        : e instanceof Error && e.message
+          ? e.message
+          : "Your session couldn't be verified. Please sign in again.";
+    throw new ApiError(message, 401);
   }
   return request(url, {
     ...init,

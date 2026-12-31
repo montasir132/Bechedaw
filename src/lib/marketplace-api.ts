@@ -546,8 +546,34 @@ export async function createCheckout(input: { listingId: string; shippingAddress
   return post("NEXT_PUBLIC_CREATE_CHECKOUT_API_URL", "/createCheckout", input);
 }
 
-export async function verifyOrderPayment(sessionId: string): Promise<{ orderId: string; paymentStatus: string }> {
+export async function verifyOrderPayment(
+  sessionId: string,
+  /** Server-minted JWT (Server Components only — see /checkout/success). When
+   *  provided, the browser token flow is skipped entirely. */
+  token?: string
+): Promise<{ orderId: string; paymentStatus: string }> {
+  if (token) {
+    const json = await request(url("NEXT_PUBLIC_VERIFY_ORDER_PAYMENT_API_URL", "/verifyOrderPayment"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ sessionId }),
+    });
+    return (obj(json).data ?? obj(json)) as { orderId: string; paymentStatus: string };
+  }
   return post("NEXT_PUBLIC_VERIFY_ORDER_PAYMENT_API_URL", "/verifyOrderPayment", { sessionId });
+}
+
+/**
+ * Order details with an explicit server-minted JWT (Server Components).
+ * Browser callers should keep using fetchOrderDetails (authedRequest).
+ */
+export async function fetchOrderDetailsWithToken(id: string, token: string): Promise<Order> {
+  const json = await request(withId(url("NEXT_PUBLIC_MARKETPLACE_GET_ORDER_DETAILS_API_URL", "/getOrderDetails"), id), {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const order = normalizeOrder(data(json));
+  if (!order) throw new ApiError("Order not found.", 404);
+  return order;
 }
 
 export async function fetchMyPayments(query: Record<string, string | number | undefined> = {}, signal?: AbortSignal): Promise<PageResult<Payment>> {
