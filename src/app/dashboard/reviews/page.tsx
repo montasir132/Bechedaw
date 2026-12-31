@@ -12,7 +12,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { MessageSquare, Pencil, Star, Trash2 } from "lucide-react";
+import { Loader2, MessageSquare, Pencil, Reply as ReplyIcon, Star, Trash2 } from "lucide-react";
 import { toast } from "@heroui/react";
 import { ApiError } from "@/lib/menu-api";
 import {
@@ -20,11 +20,15 @@ import {
   deleteReview,
   fetchAllReviews,
   fetchMyReviews,
+  fetchSellerReviews,
   formatDate,
+  replyToReview,
   updateReview,
   type PageResult,
   type Review,
 } from "@/lib/marketplace-api";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 import DashboardTable from "@/components/dashboard/DashboardTable";
 import DashboardPagination from "@/components/dashboard/DashboardPagination";
@@ -217,6 +221,210 @@ function MyReviewsContent() {
 }
 
 /* ========================================================================== */
+/*                         seller: reviews about me                           */
+/* ========================================================================== */
+
+function ReplyDialog({
+  target,
+  onClose,
+  onSaved,
+}: {
+  target: Review | null;
+  onClose: () => void;
+  onSaved: (reviewId: string, reply: string) => void;
+}) {
+  const [text, setText] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!target) return;
+    const t = setTimeout(() => {
+      setText(target.reply ?? "");
+      setError(null);
+    }, 50);
+    return () => clearTimeout(t);
+  }, [target]);
+
+  async function save() {
+    if (!target || saving) return;
+    const reply = text.trim();
+    if (reply.length > 0 && reply.length < 2) {
+      setError("Reply must be at least 2 characters (or leave it empty to remove your reply).");
+      return;
+    }
+    if (reply.length > 1000) {
+      setError("Reply must be at most 1000 characters.");
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      await replyToReview(target.id, reply);
+      toast.success(reply ? "Reply saved" : "Reply removed");
+      onSaved(target.id, reply);
+      onClose();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Couldn't save your reply.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Dialog open={target !== null} onOpenChange={(open) => !open && !saving && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Reply to {target?.reviewerName || "this buyer"}</DialogTitle>
+          <DialogDescription>
+            Your reply appears publicly under the buyer&apos;s seller review. Leave it empty and save to remove an
+            existing reply.
+          </DialogDescription>
+        </DialogHeader>
+        <label className="block space-y-1.5">
+          <span className="text-sm font-bold text-foreground">Your reply</span>
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            rows={4}
+            maxLength={1000}
+            placeholder="Thank the buyer or explain how you resolved their concern…"
+            className="w-full resize-y rounded-xl border border-border bg-card px-3.5 py-2.5 text-[15px] text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary focus:ring-4 focus:ring-primary/15"
+          />
+          <span className="block text-right text-xs text-muted-foreground">{text.trim().length}/1000</span>
+        </label>
+        {error ? (
+          <p role="alert" className="rounded-xl border border-danger/40 bg-danger/5 px-3 py-2 text-sm font-semibold text-danger">
+            {error}
+          </p>
+        ) : null}
+        <DialogFooter>
+          <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="button" disabled={saving} onClick={() => void save()} aria-busy={saving || undefined}>
+            {saving ? (
+              <>
+                <Loader2 className="animate-spin" aria-hidden="true" /> Saving…
+              </>
+            ) : (
+              "Save reply"
+            )}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function SellerReviewsContent() {
+  const user = useDashboardUser();
+  const [reviews, setReviews] = useState<Review[] | null>(null);
+  const [summary, setSummary] = useState({ average: 0, count: 0 });
+  const [statusState, setStatusState] = useState<{ key: string; status: "error" | "ready" }>({ key: "", status: "ready" });
+  const [errorMsg, setErrorMsg] = useState("");
+  const [retry, setRetry] = useState(0);
+  const [replyTarget, setReplyTarget] = useState<Review | null>(null);
+
+  const requestKey = String(retry);
+  const sectionStatus: "loading" | "error" | "ready" =
+    statusState.key === requestKey ? statusState.status : "loading";
+
+  useEffect(() => {
+    if (!user.id) return;
+    const ac = new AbortController();
+    fetchSellerReviews(user.id, ac.signal)
+      .then((r) => {
+        if (ac.signal.aborted) return;
+        setReviews(r.items);
+        setSummary({ average: r.average, count: r.count || r.items.length });
+        setStatusState({ key: requestKey, status: "ready" });
+      })
+      .catch((e: unknown) => {
+        if (ac.signal.aborted || (e as Error).name === "AbortError") return;
+        setErrorMsg(e instanceof ApiError ? e.message : "Couldn't load your reviews.");
+        setStatusState({ key: requestKey, status: "error" });
+      });
+    return () => ac.abort();
+  }, [requestKey, user.id]);
+
+  const load = useCallback(() => setRetry((n) => n + 1), []);
+
+  function applyReply(reviewId: string, reply: string) {
+    setReviews((prev) =>
+      (prev ?? []).map((r) =>
+        r.id === reviewId ? { ...r, reply: reply || null, repliedAt: reply ? new Date().toISOString() : null } : r
+      )
+    );
+  }
+
+  return (
+    <>
+      <DashboardPageHeader
+        title="Seller Reviews"
+        description="What buyers said about you as a seller. Reply publicly to build trust."
+      />
+
+      {sectionStatus === "loading" ? (
+        <LoadingState label="Loading your seller reviews…" />
+      ) : sectionStatus === "error" ? (
+        <ErrorState title="Couldn't load your reviews" message={errorMsg} onRetry={load} />
+      ) : (reviews?.length ?? 0) === 0 ? (
+        <EmptyState
+          icon={MessageSquare}
+          title="No seller reviews yet"
+          description="After a buyer confirms delivery they can rate you as a seller — those reviews appear here."
+        />
+      ) : (
+        <>
+          <div className="mb-4 inline-flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-2.5">
+            <Stars value={summary.average} />
+            <span className="text-sm font-extrabold text-foreground">{summary.average.toFixed(1)} / 5</span>
+            <span className="text-sm text-muted-foreground">
+              from {summary.count} seller review{summary.count === 1 ? "" : "s"}
+            </span>
+          </div>
+          <ul className="grid gap-4 lg:grid-cols-2">
+            {(reviews ?? []).map((r) => (
+              <li key={r.id} className="flex flex-col rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow)]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-extrabold text-foreground">{r.reviewerName || "Bechedaw buyer"}</p>
+                    <p className="text-xs text-muted-foreground">{formatDate(r.createdAt)}</p>
+                  </div>
+                  <Stars value={r.rating} />
+                </div>
+                <p className="mt-3 flex-1 text-sm leading-6 text-foreground">{r.comment}</p>
+
+                {r.reply ? (
+                  <div className="mt-3 rounded-xl border border-border bg-muted/40 p-3">
+                    <p className="text-xs font-extrabold text-primary">Your reply</p>
+                    <p className="mt-1 text-sm leading-6 text-muted-foreground">{r.reply}</p>
+                  </div>
+                ) : null}
+
+                <div className="mt-4 flex justify-end border-t border-border pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setReplyTarget(r)}
+                    aria-label={r.reply ? "Edit your reply" : "Reply to this review"}
+                    className={`${btnBase} border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 focus-visible:outline-primary`}
+                  >
+                    <ReplyIcon className="size-3.5" aria-hidden="true" /> {r.reply ? "Edit reply" : "Reply"}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      <ReplyDialog target={replyTarget} onClose={() => setReplyTarget(null)} onSaved={applyReply} />
+    </>
+  );
+}
+
+/* ========================================================================== */
 /*                                admin: all                                   */
 /* ========================================================================== */
 
@@ -398,8 +606,14 @@ function AdminReviewsContent() {
 export default function ReviewsPage() {
   const user = useDashboardUser();
   return (
-    <RoleGuard allow={["user", "admin"]}>
-      {user.role === "admin" ? <AdminReviewsContent /> : <MyReviewsContent />}
+    <RoleGuard allow={["user", "seller", "admin"]}>
+      {user.role === "admin" ? (
+        <AdminReviewsContent />
+      ) : user.role === "seller" ? (
+        <SellerReviewsContent />
+      ) : (
+        <MyReviewsContent />
+      )}
     </RoleGuard>
   );
 }

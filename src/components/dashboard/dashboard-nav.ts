@@ -65,6 +65,7 @@ export const DASHBOARD_NAV: Record<UserRole, DashboardNavItem[]> = {
     { label: "My Listings", href: "/dashboard/listings", icon: Package },
     { label: "My Sales", href: "/dashboard/seller-orders", icon: ClipboardList },
     { label: "My Purchases", href: "/dashboard/orders", icon: ShoppingBag },
+    { label: "Reviews", href: "/dashboard/reviews", icon: Star },
     { label: "Subscription", href: "/dashboard/subscription", icon: CreditCard },
     { label: "Profile", href: "/dashboard/profile", icon: Settings },
   ],

@@ -8,6 +8,11 @@ import { cn } from "cn";
 const META: Record<string, { label: string; className: string }> = {
   pending: { label: "Pending", className: "border-[#EAB308]/50 bg-[#EAB308]/10 text-[#A16207]" },
   past_due: { label: "Past Due", className: "border-[#EAB308]/50 bg-[#EAB308]/10 text-[#A16207]" },
+  confirmed: { label: "Confirmed", className: "border-primary/40 bg-primary/10 text-primary" },
+  preparing: { label: "Preparing", className: "border-secondary/40 bg-secondary/10 text-secondary" },
+  shipped: { label: "Shipped", className: "border-primary/40 bg-primary/10 text-primary" },
+  delivered: { label: "Delivered", className: "border-success/40 bg-success/10 text-success" },
+  sold: { label: "Sold", className: "border-secondary/40 bg-secondary/10 text-secondary" },
   accepted: { label: "Accepted", className: "border-success/40 bg-success/10 text-success" },
   approved: { label: "Approved", className: "border-success/40 bg-success/10 text-success" },
   rejected: { label: "Rejected", className: "border-danger/40 bg-danger/10 text-danger" },

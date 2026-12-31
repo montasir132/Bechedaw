@@ -4,11 +4,12 @@
  * Seller orders: GET /getSellerOrders (status + payment filters, pagination)
  * and fulfilment actions through PATCH /updateOrderStatus/:id — the server
  * enforces VALID_TRANSITIONS (pending → cancelled decline, confirmed →
- * shipped), so this page only offers the transitions that are legal.
+ * preparing → shipped), so this page only offers the transitions that are
+ * legal. Confirming delivery is the buyer's action, never the seller's.
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { ClipboardList, Eye, Search, Truck, XCircle } from "lucide-react";
+import { ClipboardList, Eye, Package, Search, Truck, XCircle } from "lucide-react";
 import { toast } from "@heroui/react";
 import { ApiError } from "@/lib/menu-api";
 import {
@@ -37,6 +38,7 @@ const ORDER_STATUS_OPTIONS: { value: "" | OrderStatus; label: string }[] = [
   { value: "", label: "All order statuses" },
   { value: "pending", label: "Pending" },
   { value: "confirmed", label: "Confirmed" },
+  { value: "preparing", label: "Preparing" },
   { value: "shipped", label: "Shipped" },
   { value: "delivered", label: "Delivered" },
   { value: "cancelled", label: "Cancelled" },
@@ -141,7 +143,7 @@ function SellerOrdersContent() {
     <>
       <DashboardPageHeader
         title="Seller Orders"
-        description="Orders for your listings. Ship confirmed orders and decline unpaid ones — buyers confirm receipt, which releases delivery."
+        description="Orders for your listings. Start preparing paid orders, mark them shipped, and decline unpaid ones — only the buyer confirms delivery."
       />
 
       {/* Toolbar */}
@@ -250,6 +252,24 @@ function SellerOrdersContent() {
                         onClick={() =>
                           setPending({
                             order: row,
+                            next: "preparing",
+                            label: "Preparing order",
+                            message: `Start preparing ${row.listingTitle || "this order"}? The buyer will see that you are getting it ready.`,
+                          })
+                        }
+                        disabled={busy}
+                        aria-label={`Start preparing order ${row.id.slice(-8)}`}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-secondary/40 bg-secondary/10 px-3 text-xs font-bold text-secondary transition-colors hover:bg-secondary/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary disabled:opacity-50"
+                      >
+                        <Package className="size-3.5" aria-hidden="true" /> Start preparing
+                      </button>
+                    )}
+                    {row.status === "preparing" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPending({
+                            order: row,
                             next: "shipped",
                             label: "Order shipped",
                             message: `${row.listingTitle || "This order"} will be marked as shipped. The buyer can then confirm delivery.`,
@@ -302,7 +322,9 @@ function SellerOrdersContent() {
         onOpenChange={(open) => !open && !busy && setPending(null)}
         title={pending?.label ?? "Update this order?"}
         message={pending?.message ?? ""}
-        confirmLabel={pending?.next === "shipped" ? "Mark shipped" : "Decline order"}
+        confirmLabel={
+          pending?.next === "shipped" ? "Mark shipped" : pending?.next === "preparing" ? "Start preparing" : "Decline order"
+        }
         destructive={pending?.next === "cancelled"}
         busy={busy}
         onConfirm={() => void confirmAction()}

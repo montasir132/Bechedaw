@@ -15,6 +15,7 @@ interface ReviewsSectionProps {
   average: number;
   count: number;
   error: string | null;
+  title?: string;
 }
 
 export function Stars({ value, label }: { value: number; label?: string }) {
@@ -36,7 +37,7 @@ export function Stars({ value, label }: { value: number; label?: string }) {
   );
 }
 
-export default function ReviewsSection({ items, average, count, error }: ReviewsSectionProps) {
+export default function ReviewsSection({ items, average, count, error, title = "Reviews" }: ReviewsSectionProps) {
   const router = useRouter();
   const [visible, setVisible] = useState(INITIAL_VISIBLE);
 
@@ -44,7 +45,7 @@ export default function ReviewsSection({ items, average, count, error }: Reviews
     <section aria-labelledby="reviews-heading" className="scroll-mt-28">
       <div className="flex flex-wrap items-center gap-4">
         <h2 id="reviews-heading" className="text-2xl font-extrabold tracking-tight text-foreground">
-          Reviews
+          {title}
         </h2>
         <span className="rounded-full bg-pink-light px-3 py-1 text-xs font-bold text-primary">
           {count} {count === 1 ? "review" : "reviews"}
@@ -124,6 +125,12 @@ export default function ReviewsSection({ items, average, count, error }: Reviews
                 {review.comment && (
                   <p className="mt-3 text-[15px] leading-7 text-muted-foreground">{review.comment}</p>
                 )}
+                {review.reply ? (
+                  <div className="mt-3 rounded-xl border border-border bg-muted/40 p-3">
+                    <p className="text-xs font-extrabold text-primary">Seller replied</p>
+                    <p className="mt-1 text-sm leading-6 text-muted-foreground">{review.reply}</p>
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>

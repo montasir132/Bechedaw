@@ -41,6 +41,7 @@ const RECENT_LIMIT = 5;
 const STATUS_KEYS = [
   { key: "pendingOrders", status: "pending" },
   { key: "confirmedOrders", status: "confirmed" },
+  { key: "preparingOrders", status: "preparing" },
   { key: "shippedOrders", status: "shipped" },
   { key: "deliveredOrders", status: "delivered" },
   { key: "cancelledOrders", status: "cancelled" },
@@ -133,11 +134,11 @@ export default function BuyerOverview() {
             />
             <DashboardStatCard
               label="In Transit"
-              value={stats.confirmedOrders + stats.shippedOrders}
+              value={stats.confirmedOrders + (stats.preparingOrders ?? 0) + stats.shippedOrders}
               icon={PackageCheck}
               tone="secondary"
               index={2}
-              hint="Confirmed or shipped"
+              hint="Confirmed, preparing or shipped"
             />
             <DashboardStatCard label="Reviews Written" value={stats.reviewsWritten} icon={Star} tone="warning" index={3} />
           </div>
@@ -157,7 +158,7 @@ export default function BuyerOverview() {
                   className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-muted/50 px-3 text-xs font-bold text-muted-foreground"
                 >
                   <StatusBadge status={status} className="h-5 border-0 bg-transparent px-0" />
-                  <span className="text-foreground">{stats[key]}</span>
+                  <span className="text-foreground">{stats[key] ?? 0}</span>
                 </span>
               ))}
             </div>

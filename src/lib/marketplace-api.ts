@@ -63,7 +63,7 @@ export const formatAddress = (raw: unknown): string => {
 
 // ---------- types ----------
 export type ListingStatus = "pending" | "approved" | "rejected" | "inactive" | "sold";
-export type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered" | "cancelled" | "refunded";
+export type OrderStatus = "pending" | "confirmed" | "preparing" | "shipped" | "delivered" | "cancelled" | "refunded";
 export type PaymentStatus = "unpaid" | "paid" | "failed" | "refunded";
 export type Condition = "new" | "like-new" | "used" | "refurbished";
 
@@ -91,14 +91,22 @@ export type Listing = {
   seller?: { name: string; image: string | null; businessName: string | null; memberSince: string | null; sellerStatus: string | null } | null;
 };
 
+export type ReviewType = "product" | "seller";
+
 export type Review = {
   id: string;
   orderId?: string;
   listingId?: string;
+  sellerId?: string;
+  /** Product reviews show on the listing, seller reviews on the seller. */
+  type: ReviewType;
   rating: number;
   comment: string;
   reviewerName: string | null;
   sellerName?: string | null;
+  /** Seller's reply (seller-type reviews only) + when it was written. */
+  reply?: string | null;
+  repliedAt?: string | null;
   createdAt: string | null;
 };
 
@@ -155,7 +163,14 @@ export type SellerApplication = {
 
 export type PageResult<T> = { items: T[]; total: number | null; totalPages: number | null; page: number };
 
-export type ChatReply = { reply: string; source: string; contextUsed?: Record<string, unknown> };
+export type ChatReply = { reply: string; source: string; language?: string; contextUsed?: Record<string, unknown> };
+export type ChatHistoryItem = { role: "user" | "assistant"; content: string };
+export type AssistantStatus = {
+  configured: boolean;
+  engine: string;
+  languages?: string[];
+  suggestedQuestions?: { lang: string; text: string }[];
+};
 
 // ---------- generic list fetcher ----------
 /**
@@ -251,14 +266,20 @@ export function normalizeReview(raw: unknown): Review | null {
   const r = obj(raw);
   const id = str(r._id ?? r.id);
   if (!id) return null;
+  // Legacy reviews carry no `type` and were product reviews.
+  const type: ReviewType = str(r.type) === "seller" ? "seller" : "product";
   return {
     id,
     orderId: str(r.orderId) || undefined,
     listingId: str(r.listingId) || undefined,
+    sellerId: str(r.sellerId) || undefined,
+    type,
     rating: Number(r.rating) || 0,
     comment: str(r.comment),
     reviewerName: str(r.reviewerName) || null,
     sellerName: str(r.sellerName) || undefined,
+    reply: str(r.reply) || null,
+    repliedAt: str(r.repliedAt) || null,
     createdAt: str(r.createdAt) || null,
   };
 }
@@ -425,8 +446,18 @@ export async function fetchSellerReviews(id: string, signal?: AbortSignal): Prom
   };
 }
 
-export async function addReview(input: { orderId: string; rating: number; comment: string }): Promise<unknown> {
-  return post("NEXT_PUBLIC_ADD_REVIEW_API_URL", "/addReview", input);
+export async function addReview(input: { orderId: string; rating: number; comment: string; type?: ReviewType }): Promise<unknown> {
+  return post("NEXT_PUBLIC_ADD_REVIEW_API_URL", "/addReview", { type: "product", ...input });
+}
+
+/** Seller reply to a seller-type review (empty reply clears it). */
+export async function replyToReview(id: string, reply: string): Promise<string> {
+  const json = await authedRequest(withId(url("NEXT_PUBLIC_REPLY_REVIEW_API_URL", "/replyReview"), id), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reply }),
+  });
+  return message(json);
 }
 
 export async function fetchMyReviews(signal?: AbortSignal): Promise<Review[]> {
@@ -573,13 +604,15 @@ export async function reviewSellerApplication(id: string, body: { status: "appro
 }
 
 // ---------- dashboards ----------
+export type FreeSlots = { used: number; limit: number; remaining: number | null; premium: boolean };
 export type SellerStats = {
   totalListings: number; activeListings: number; pendingListings: number; soldListings: number;
-  totalOrders: number; pendingOrders: number; confirmedOrders: number; shippedOrders: number;
+  totalOrders: number; pendingOrders: number; confirmedOrders: number; preparingOrders?: number; shippedOrders: number;
   deliveredOrders: number; revenue: number; paidCount: number; subscriptionPlan: string;
+  freeSlots?: FreeSlots;
 };
 export type BuyerStats = {
-  totalOrders: number; pendingOrders: number; confirmedOrders: number; shippedOrders: number;
+  totalOrders: number; pendingOrders: number; confirmedOrders: number; preparingOrders?: number; shippedOrders: number;
   deliveredOrders: number; cancelledOrders: number; refundedOrders: number; totalSpent: number; reviewsWritten: number;
 };
 export type AdminStats = {
@@ -606,6 +639,192 @@ export async function fetchAdminStats(signal?: AbortSignal): Promise<AdminStats>
 export async function fetchMarketplaceAnalytics(days = 30, signal?: AbortSignal): Promise<Record<string, unknown>> {
   const json = await authedRequest(`${url("NEXT_PUBLIC_MARKETPLACE_ANALYTICS_API_URL", "/getMarketplaceAnalytics")}?days=${days}`, { signal });
   return data(json);
+}
+
+// ---------- analytics: seller + buyer (scoped to the JWT user) ----------
+export type SellerAnalytics = {
+  totalListings: number;
+  statusCounts: Record<string, number>;
+  activeListings: number; pendingListings: number; soldListings: number; rejectedListings: number; inactiveListings: number;
+  totalSales: number; revenue: number;
+  monthlyRevenue: { month: string; revenue: number }[];
+  orderStatusCounts: Record<string, number>;
+  topListings: { id: string; title: string; views: number; status: string; orders: number; revenue: number }[];
+  freeSlots: FreeSlots;
+};
+export type BuyerAnalytics = {
+  totalOrders: number;
+  orderStatusCounts: Record<string, number>;
+  totalSpent: number;
+  wishlistCount: number;
+  reviewsWritten: number;
+  monthlySpending: { month: string; amount: number }[];
+  recentPurchases: { listingTitle: string | null; amount: number; status: string; createdAt: string | null }[];
+};
+
+export async function fetchSellerAnalytics(signal?: AbortSignal): Promise<SellerAnalytics> {
+  const json = await authedRequest(url("NEXT_PUBLIC_GET_SELLER_ANALYTICS_API_URL", "/getSellerAnalytics"), { signal });
+  return data(json) as unknown as SellerAnalytics;
+}
+
+export async function fetchBuyerAnalytics(signal?: AbortSignal): Promise<BuyerAnalytics> {
+  const json = await authedRequest(url("NEXT_PUBLIC_GET_BUYER_ANALYTICS_API_URL", "/getBuyerAnalytics"), { signal });
+  return data(json) as unknown as BuyerAnalytics;
+}
+
+// ---------- page-view tracking (public; optional auth attaches the user) ----------
+export async function trackPageView(input: { path: string; visitorId: string; listingId?: string | null }): Promise<{ recorded?: boolean }> {
+  const json = await request(url("NEXT_PUBLIC_TRACK_PAGE_VIEW_API_URL", "/trackPageView"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+    keepalive: true,
+  });
+  return obj(json) as { recorded?: boolean };
+}
+
+// ---------- website feedback (the site itself, not order reviews) ----------
+export type WebsiteFeedback = {
+  id: string;
+  rating: number;
+  comment: string;
+  context?: string | null;
+  userName?: string | null;
+  createdAt: string | null;
+};
+export type WebsiteFeedbackStats = {
+  count: number;
+  average: number;
+  distribution: Record<"1" | "2" | "3" | "4" | "5", number>;
+};
+
+export async function submitWebsiteFeedback(input: { rating: number; comment?: string; context?: string }): Promise<string> {
+  const json = await request(url("NEXT_PUBLIC_SUBMIT_WEBSITE_FEEDBACK_API_URL", "/submitWebsiteFeedback"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  return message(json) || "Thanks for your feedback!";
+}
+
+export async function fetchWebsiteFeedback(
+  query: Record<string, string | number | undefined> = {},
+  signal?: AbortSignal
+): Promise<PageResult<WebsiteFeedback> & { stats: WebsiteFeedbackStats }> {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(query)) if (v !== undefined && v !== "") p.set(k, String(v));
+  const base = url("NEXT_PUBLIC_GET_WEBSITE_FEEDBACK_API_URL", "/getWebsiteFeedback");
+  const qs = p.toString();
+  const json = await authedRequest(qs ? `${base}${base.includes("?") ? "&" : "?"}${qs}` : base, { signal });
+  const j = obj(json);
+  // The server answers `{ message, data, total, page, limit, totalPages, stats }`.
+  const s = obj(j.stats);
+  const dist = obj(s.distribution);
+  const total = Number(j.total);
+  const items: WebsiteFeedback[] = (Array.isArray(j.data) ? j.data : []).map((raw) => {
+    const r = obj(raw);
+    return {
+      id: str(r.id ?? r._id),
+      rating: Number(r.rating) || 0,
+      comment: str(r.comment),
+      context: str(r.context) || null,
+      userName: str(r.userName) || null,
+      createdAt: str(r.createdAt) || null,
+    };
+  });
+  return {
+    items,
+    total: Number.isFinite(total) ? total : items.length,
+    totalPages: Number.isFinite(Number(j.totalPages)) ? Number(j.totalPages) : null,
+    page: Number(j.page) || 1,
+    stats: {
+      count: Number(s.count) || items.length,
+      average: Number(s.average) || 0,
+      distribution: {
+        "1": Number(dist["1"]) || 0, "2": Number(dist["2"]) || 0, "3": Number(dist["3"]) || 0,
+        "4": Number(dist["4"]) || 0, "5": Number(dist["5"]) || 0,
+      },
+    },
+  };
+}
+
+// ---------- admin: role management + audit log ----------
+export type AuditLog = {
+  id: string;
+  action: string;
+  actorEmail?: string | null;
+  targetEmail?: string | null;
+  targetId?: string | null;
+  message?: string | null;
+  createdAt: string | null;
+};
+
+export async function updateUserRole(id: string, role: "user" | "seller" | "admin"): Promise<string> {
+  const json = await authedRequest(withId(url("NEXT_PUBLIC_UPDATE_USER_ROLE_API_URL", "/updateUserRole"), id), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ role }),
+  });
+  return message(json);
+}
+
+export async function fetchAuditLogs(
+  query: Record<string, string | number | undefined> = {},
+  signal?: AbortSignal
+): Promise<PageResult<AuditLog>> {
+  return fetchPage<AuditLog>("NEXT_PUBLIC_GET_AUDIT_LOGS_API_URL", "/getAuditLogs", query, { signal }, true);
+}
+
+// ---------- password recovery (admin-reviewed, one-time code) ----------
+export type PasswordResetRequest = {
+  id: string;
+  userId: string;
+  email: string;
+  name?: string | null;
+  status: "pending" | "approved" | "rejected";
+  reviewMessage?: string | null;
+  reviewedAt?: string | null;
+  createdAt: string | null;
+  expired?: boolean;
+  usedAt?: string | null;
+};
+
+export async function requestPasswordReset(email: string): Promise<string> {
+  const json = await request(url("NEXT_PUBLIC_REQUEST_PASSWORD_RESET_API_URL", "/requestPasswordReset"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  return message(json);
+}
+
+export async function fetchPasswordResetRequests(
+  query: Record<string, string | number | undefined> = {},
+  signal?: AbortSignal
+): Promise<PageResult<PasswordResetRequest>> {
+  return fetchPage<PasswordResetRequest>("NEXT_PUBLIC_GET_PASSWORD_RESET_REQUESTS_API_URL", "/getPasswordResetRequests", query, { signal }, true);
+}
+
+export async function reviewPasswordResetRequest(
+  id: string,
+  decision: "approved" | "rejected",
+  message?: string
+): Promise<{ message: string; resetToken?: string; tokenExpiresAt?: string }> {
+  const json = await authedRequest(withId(url("NEXT_PUBLIC_REVIEW_PASSWORD_RESET_REQUEST_API_URL", "/reviewPasswordResetRequest"), id), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ decision, message }),
+  });
+  return json as { message: string; resetToken?: string; tokenExpiresAt?: string };
+}
+
+export async function resetPassword(input: { token: string; newPassword: string; confirmPassword?: string }): Promise<string> {
+  const json = await request(url("NEXT_PUBLIC_RESET_PASSWORD_API_URL", "/resetPassword"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  return message(json);
 }
 
 // ---------- users (admin) ----------
@@ -681,12 +900,17 @@ export async function updateProfile(input: Partial<Pick<Profile, "name" | "image
 }
 
 // ---------- assistant ----------
-export async function fetchAssistantStatus(signal?: AbortSignal): Promise<{ configured: boolean; engine: string }> {
+export async function fetchAssistantStatus(signal?: AbortSignal): Promise<AssistantStatus> {
   const json = await request(url("NEXT_PUBLIC_ASSISTANT_STATUS_API_URL", "/assistantStatus"), { signal });
-  return data(json) as { configured: boolean; engine: string };
+  return data(json) as unknown as AssistantStatus;
 }
 
-export async function sendChat(message: string): Promise<ChatReply> {
-  const json = await post<ChatReply>("NEXT_PUBLIC_CHAT_API_URL", "/chat", { message }, false);
-  return json;
+export async function sendChat(message: string, history: ChatHistoryItem[] = [], signal?: AbortSignal): Promise<ChatReply> {
+  const json = await request(url("NEXT_PUBLIC_CHAT_API_URL", "/chat"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message, history: history.slice(-10) }),
+    signal,
+  });
+  return obj(json).data as ChatReply;
 }

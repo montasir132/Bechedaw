@@ -133,7 +133,18 @@ export default function SellerOverview() {
               hint={stats.pendingListings > 0 ? "Waiting for admin approval" : "Queue is clear"}
             />
             <DashboardStatCard label="Sold Listings" value={stats.soldListings} icon={PackageCheck} tone="success" index={2} />
-            <DashboardStatCard label="Total Orders" value={stats.totalOrders} icon={ClipboardList} tone="secondary" index={3} hint={`${stats.deliveredOrders} delivered`} />
+            <DashboardStatCard
+              label="Total Orders"
+              value={stats.totalOrders}
+              icon={ClipboardList}
+              tone="secondary"
+              index={3}
+              hint={
+                (stats.preparingOrders ?? 0) > 0
+                  ? `${stats.preparingOrders} preparing · ${stats.deliveredOrders} delivered`
+                  : `${stats.deliveredOrders} delivered`
+              }
+            />
             <DashboardStatCard label="Revenue" value={formatPrice(stats.revenue)} icon={Wallet} tone="success" index={4} hint={`From ${stats.paidCount} payment${stats.paidCount === 1 ? "" : "s"}`} />
             <DashboardStatCard
               label="Subscription"
@@ -141,7 +152,13 @@ export default function SellerOverview() {
               icon={Sparkles}
               tone={premium ? "secondary" : "muted"}
               index={5}
-              hint={premium ? "Unlimited listings" : "Plan limits apply"}
+              hint={
+                premium
+                  ? "Unlimited listings"
+                  : stats.freeSlots
+                    ? `${stats.freeSlots.remaining ?? 0} of ${stats.freeSlots.limit} free listings left`
+                    : "3 free listings"
+              }
             />
           </div>
 

@@ -23,6 +23,7 @@ import {
   markDelivered,
   type Order,
   type PageResult,
+  type ReviewType,
 } from "@/lib/marketplace-api";
 import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 import DashboardTable from "@/components/dashboard/DashboardTable";
@@ -42,6 +43,7 @@ const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
   { value: "pending", label: "Pending" },
   { value: "confirmed", label: "Confirmed" },
+  { value: "preparing", label: "Preparing" },
   { value: "shipped", label: "Shipped" },
   { value: "delivered", label: "Delivered" },
   { value: "cancelled", label: "Cancelled" },
@@ -105,14 +107,22 @@ function MyOrdersContent() {
 
   /* --------------------- already-reviewed detection --------------------- */
 
-  const [reviewedIds, setReviewedIds] = useState<Set<string>>(new Set());
+  // One key per (order, review type): a delivered order allows one product
+  // review (listing page) and one seller review (seller page).
+  const [reviewedKeys, setReviewedKeys] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     const ac = new AbortController();
     fetchMyReviews(ac.signal)
       .then((reviews) => {
         if (ac.signal.aborted) return;
-        setReviewedIds(new Set(reviews.map((r) => r.orderId).filter((id): id is string => Boolean(id))));
+        setReviewedKeys(
+          new Set(
+            reviews
+              .filter((r) => r.orderId)
+              .map((r) => `${r.orderId}:${r.type}`)
+          )
+        );
       })
       .catch(() => {
         /* Best effort — the API's 409 still blocks duplicate reviews. */
@@ -124,7 +134,7 @@ function MyOrdersContent() {
 
   const [detailsId, setDetailsId] = useState<string | null>(null);
   const [cancelTarget, setCancelTarget] = useState<Order | null>(null);
-  const [reviewTarget, setReviewTarget] = useState<Order | null>(null);
+  const [reviewTarget, setReviewTarget] = useState<{ order: Order; type: ReviewType } | null>(null);
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -165,19 +175,23 @@ function MyOrdersContent() {
 
   async function submitReview(rating: number, comment: string) {
     if (!reviewTarget || reviewSubmitting) return;
-    const orderId = reviewTarget.id;
+    const { order, type } = reviewTarget;
+    const orderId = order.id;
+    const key = `${orderId}:${type}`;
     setReviewSubmitting(true);
     setReviewError(null);
     try {
-      await addReview({ orderId, rating, comment });
-      toast.success("Review submitted", { description: "Thanks for sharing your experience." });
-      setReviewedIds((prev) => new Set(prev).add(orderId));
+      await addReview({ orderId, rating, comment, type });
+      toast.success(type === "seller" ? "Seller review submitted" : "Product review submitted", {
+        description: "Thanks for sharing your experience.",
+      });
+      setReviewedKeys((prev) => new Set(prev).add(key));
       setReviewTarget(null);
     } catch (e) {
       const message = e instanceof ApiError ? e.message : "Couldn't submit your review.";
-      // "Already reviewed" → close the dialog and hide the button for this order.
+      // "Already reviewed" → close the dialog and hide this button.
       if (e instanceof ApiError && e.status === 409 && /already reviewed/i.test(message)) {
-        setReviewedIds((prev) => new Set(prev).add(orderId));
+        setReviewedKeys((prev) => new Set(prev).add(key));
         setReviewTarget(null);
         toast.info(message);
         return;
@@ -285,7 +299,8 @@ function MyOrdersContent() {
             {items.map((o) => {
               const canCancel = o.status === "pending" && o.paymentStatus === "unpaid";
               const canDeliver = o.status === "shipped";
-              const canReview = o.status === "delivered" && !reviewedIds.has(o.id);
+              const canReviewProduct = o.status === "delivered" && !reviewedKeys.has(`${o.id}:product`);
+              const canReviewSeller = o.status === "delivered" && !reviewedKeys.has(`${o.id}:seller`);
               return (
                 <tr key={o.id} className="transition-colors hover:bg-muted/40">
                   <td className="px-4 py-3">
@@ -361,17 +376,31 @@ function MyOrdersContent() {
                         </button>
                       ) : null}
 
-                      {canReview ? (
+                      {canReviewProduct ? (
                         <button
                           type="button"
                           onClick={() => {
                             setReviewError(null);
-                            setReviewTarget(o);
+                            setReviewTarget({ order: o, type: "product" });
                           }}
-                          aria-label={`Review ${o.listingTitle}`}
+                          aria-label={`Review product ${o.listingTitle}`}
                           className={`${btnBase} border-secondary/40 bg-secondary/10 text-secondary hover:bg-secondary/20 focus-visible:outline-secondary`}
                         >
-                          <Star className="size-3.5" aria-hidden="true" /> Review
+                          <Star className="size-3.5" aria-hidden="true" /> Review product
+                        </button>
+                      ) : null}
+
+                      {canReviewSeller ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReviewError(null);
+                            setReviewTarget({ order: o, type: "seller" });
+                          }}
+                          aria-label={`Review the seller of ${o.listingTitle}`}
+                          className={`${btnBase} border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 focus-visible:outline-primary`}
+                        >
+                          <Star className="size-3.5" aria-hidden="true" /> Review seller
                         </button>
                       ) : null}
                     </div>
@@ -412,8 +441,12 @@ function MyOrdersContent() {
           setReviewTarget(null);
           setReviewError(null);
         }}
-        title="Review your purchase"
-        description={`How was “${reviewTarget?.listingTitle ?? ""}”? Your review helps other buyers.`}
+        title={reviewTarget?.type === "seller" ? "Review the seller" : "Review the product"}
+        description={
+          reviewTarget?.type === "seller"
+            ? `How was your experience with the seller of “${reviewTarget.order.listingTitle}”?`
+            : `How was “${reviewTarget?.order.listingTitle ?? ""}”? Your review helps other buyers.`
+        }
         submitting={reviewSubmitting}
         error={reviewError}
         onSubmit={(rating, comment) => void submitReview(rating, comment)}

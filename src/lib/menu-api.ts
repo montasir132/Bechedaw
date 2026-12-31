@@ -43,7 +43,16 @@ export const formatPrice = (n: number) =>
 
 // ---------- http ----------
 export class ApiError extends Error {
-  constructor(message: string, public status = 0) { super(message); }
+  constructor(
+    message: string,
+    public status = 0,
+    /** Machine-readable error code from the server body (e.g. LISTING_LIMIT_REACHED). */
+    public code?: string,
+    /** Optional structured `data` from the error body. */
+    public data?: Record<string, unknown>
+  ) {
+    super(message);
+  }
 }
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
@@ -92,7 +101,9 @@ export async function request(url: string, init?: RequestInit): Promise<unknown>
         : res.status === 403
           ? "You don't have permission to perform this action."
           : `Request failed (${res.status}).`;
-    throw new ApiError(typeof m === "string" && m ? m : fallback, res.status);
+    const code = typeof obj(json).code === "string" ? (obj(json).code as string) : undefined;
+    const data = isObj(obj(json).data) ? (obj(json).data as Record<string, unknown>) : undefined;
+    throw new ApiError(typeof m === "string" && m ? m : fallback, res.status, code, data);
   }
   return json;
 }

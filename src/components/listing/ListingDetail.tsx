@@ -15,6 +15,7 @@ import { CONDITION_LABELS, CONDITION_TONES } from "@/components/marketplace/mark
 import ListingActions from "./ListingActions";
 import ListingGallery from "./ListingGallery";
 import ReviewsSection, { Stars } from "./ReviewsSection";
+import SellerReviews from "./SellerReviews";
 
 interface ListingDetailProps {
   listing: Listing;
@@ -178,13 +179,17 @@ export default function ListingDetail({
         </p>
       </section>
 
-      {/* ---------- reviews ---------- */}
+      {/* ---------- product reviews ---------- */}
       <ReviewsSection
         items={reviews?.items ?? []}
         average={reviews?.average ?? 0}
         count={reviews?.count ?? 0}
         error={reviewsError}
+        title="Product reviews"
       />
+
+      {/* ---------- seller reviews (separate from the product) ---------- */}
+      <SellerReviews sellerId={listing.sellerId} sellerName={sellerName} />
     </div>
   );
 }
