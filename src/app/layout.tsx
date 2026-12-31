@@ -24,7 +24,13 @@ export const metadata: Metadata = {
   title: "Bechedaw.com — Community Buy & Sell Marketplace for Pre-Owned Goods",
   description:
     "Bechedaw is a community marketplace for pre-owned goods. Browse verified listings, buy safely with secure checkout, and sell what you no longer need.",
-  icons: { icon: "/icon.svg" },
+  // Bechedaw tag mark: src/app/icon.svg (served at /icon.svg), ICO fallback
+  // at /favicon.ico, 180px raster apple-touch-icon in public/.
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    shortcut: "/favicon.ico",
+    apple: "/apple-touch-icon.png",
+  },
 };
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Sellers/admins don't see the footer's "Become a Seller" quick link;
