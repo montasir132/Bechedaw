@@ -134,6 +134,7 @@ export interface SignUpValues {
   name: string;
   email: string;
   password: string;
+  confirmPassword: string;
   image: string;
   role: RoleOption | "";
 }
@@ -156,6 +157,12 @@ export function validateSignUp(values: SignUpValues): SignUpErrors {
   if (!values.password) errors.password = "Create a password.";
   else if (PASSWORD_RULES.some((rule) => !rule.test(values.password)))
     errors.password = "Your password must meet all the requirements below.";
+
+  // Confirm field: required and must match. Client-side only — Better Auth
+  // still owns the real password policy on the server.
+  if (!values.confirmPassword) errors.confirmPassword = "Confirm your password.";
+  else if (values.confirmPassword !== values.password)
+    errors.confirmPassword = "Passwords do not match.";
 
   const image = values.image.trim();
   if (image) {

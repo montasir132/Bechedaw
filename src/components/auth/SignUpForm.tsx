@@ -24,7 +24,7 @@ import {
 
 type Status = "idle" | "submitting" | "redirecting";
 
-const EMPTY: SignUpValues = { name: "", email: "", password: "", image: "", role: "" };
+const EMPTY: SignUpValues = { name: "", email: "", password: "", confirmPassword: "", image: "", role: "" };
 const ROLE_FOCUS_TARGET: Record<RoleOption, string> = { user: "su-role-user", seller: "su-role-seller" };
 
 interface AuthClientError {
@@ -225,8 +225,29 @@ export default function SignUpForm() {
         onChange={(password) => {
           setValues((prev) => ({ ...prev, password }));
           clearError("password");
+          // The confirm field may now match (or not) — drop any stale message;
+          // validateSignUp() re-checks both fields before every submission.
+          clearError("confirmPassword");
         }}
         error={errors.password}
+      />
+
+      {/* Confirm field reuses PasswordInput (show/hide eye works) but hides
+          the strength meter + rules checklist — they belong to the password
+          field above. Mismatch is caught by validateSignUp() on submit. */}
+      <PasswordInput
+        id="su-confirm-password"
+        name="confirmPassword"
+        label="Confirm Password"
+        value={values.confirmPassword}
+        onChange={(confirmPassword) => {
+          setValues((prev) => ({ ...prev, confirmPassword }));
+          clearError("confirmPassword");
+        }}
+        error={errors.confirmPassword}
+        autoComplete="new-password"
+        placeholder="Re-enter your password"
+        showRequirements={false}
       />
 
       <FormInput
