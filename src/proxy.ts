@@ -29,6 +29,6 @@ export const config = {
     matcher: [
         // The dashboard is the only auth-gated public site tree; each role's
         // pages live under it and the server layout re-checks the session.
-        "/dashboard/:path*",
+        "/dashboard/:path*","/listing/:path*",
     ],
 };
