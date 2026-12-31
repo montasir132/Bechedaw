@@ -257,7 +257,7 @@ export default function BecomeSellerPage() {
               <Button
                 nativeButton={false}
                 variant="outline"
-                className="h-12 rounded-full border-primary/40 px-7 font-semibold text-primary hover:border-primary hover:bg-white hover:text-primary"
+                className="h-12 rounded-full border-primary/40 px-7 font-semibold text-primary hover:border-primary hover:bg-pink-light hover:text-primary"
                 render={<Link href="/marketplace" />}
               >
                 Browse the marketplace

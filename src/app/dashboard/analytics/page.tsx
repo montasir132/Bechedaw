@@ -139,7 +139,7 @@ function StatusPie({ data, total }: { data: Record<string, number>; total: numbe
             ))}
           </Pie>
           <ChartTooltip />
-          <Legend formatter={(v: string) => <span className="capitalize">{v}</span>} wrapperStyle={{ fontSize: 12 }} />
+          <Legend formatter={(v: string) => <span className="capitalize">{v}</span>} wrapperStyle={{ fontSize: 12, color: "var(--foreground)" }} />
         </PieChart>
       </ResponsiveContainer>
       <ChartLegend items={items.map((it) => ({ label: it.name, value: it.value, color: STATUS_COLORS[it.name.toLowerCase()] ?? CHART_COLORS.slate }))} />
@@ -302,7 +302,7 @@ function AdminAnalyticsView() {
                   <XAxis dataKey="day" tick={AXIS_TICK} axisLine={false} tickLine={false} minTickGap={28} />
                   <YAxis tick={AXIS_TICK} axisLine={false} tickLine={false} allowDecimals={false} />
                   <ChartTooltip labelFormat={(l) => l} />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <Legend wrapperStyle={{ fontSize: 12, color: "var(--foreground)" }} />
                   <Line type="monotone" dataKey="views" name="Page views" stroke={CHART_COLORS.primary} strokeWidth={2.5} dot={false} />
                   <Line type="monotone" dataKey="listingViews" name="Listing views" stroke={CHART_COLORS.secondary} strokeWidth={2.5} dot={false} />
                 </LineChart>
@@ -330,9 +330,9 @@ function AdminAnalyticsView() {
                 <BarChart data={data.topCategories} layout="vertical" margin={{ top: 4, right: 16, left: 12, bottom: 0 }}>
                   <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" horizontal={false} />
                   <XAxis type="number" tick={AXIS_TICK} axisLine={false} tickLine={false} allowDecimals={false} />
-                  <YAxis type="category" dataKey="category" tick={{ ...AXIS_TICK, fill: "#374151" }} axisLine={false} tickLine={false} width={96} />
+                  <YAxis type="category" dataKey="category" tick={{ ...AXIS_TICK, fill: "var(--foreground)" }} axisLine={false} tickLine={false} width={96} />
                   <ChartTooltip labelFormat={(l) => l} />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <Legend wrapperStyle={{ fontSize: 12, color: "var(--foreground)" }} />
                   <Bar dataKey="listings" name="Listings" fill={CHART_COLORS.primary} radius={[0, 6, 6, 0]} stackId="a" />
                   <Bar dataKey="sold" name="Sold" fill={CHART_COLORS.secondary} radius={[0, 6, 6, 0]} stackId="a" />
                 </BarChart>
@@ -345,7 +345,7 @@ function AdminAnalyticsView() {
                 <BarChart data={data.mostViewedListings.slice(0, 8)} layout="vertical" margin={{ top: 4, right: 16, left: 12, bottom: 0 }}>
                   <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" horizontal={false} />
                   <XAxis type="number" tick={AXIS_TICK} axisLine={false} tickLine={false} allowDecimals={false} />
-                  <YAxis type="category" dataKey="title" tick={{ ...AXIS_TICK, fill: "#374151" }} axisLine={false} tickLine={false} width={110} tickFormatter={(v: string) => (v.length > 18 ? `${v.slice(0, 18)}…` : v)} />
+                  <YAxis type="category" dataKey="title" tick={{ ...AXIS_TICK, fill: "var(--foreground)" }} axisLine={false} tickLine={false} width={110} tickFormatter={(v: string) => (v.length > 18 ? `${v.slice(0, 18)}…` : v)} />
                   <ChartTooltip format={(n) => `${n.toLocaleString("en-US")} views`} labelFormat={(l) => l} />
                   <Bar dataKey="views" name="Views" fill={CHART_COLORS.violet} radius={[0, 6, 6, 0]} />
                 </BarChart>

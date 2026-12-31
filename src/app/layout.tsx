@@ -40,9 +40,19 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        {/* Theme init BEFORE first paint: saved preference (localStorage
+            "bechedaw-theme") wins, else the system prefers-color-scheme.
+            Runs synchronously at the top of <body> so there is no theme
+            flash and no hydration mismatch; ThemeToggle syncs from here. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=window.localStorage.getItem('bechedaw-theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';}catch(e){}})();`,
+          }}
+        />
         {/* Public chrome hides itself on /dashboard (which has its own sidebar + navbar). */}
         <PublicChrome>
           <Navbar />

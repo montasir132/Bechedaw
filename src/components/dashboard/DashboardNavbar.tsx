@@ -15,6 +15,7 @@ import type { NavUser } from "@/components/shared/navbar/nav-links";
 import DashboardBreadcrumb from "./DashboardBreadcrumb";
 import { useDashboardUser, useNavbarSearch } from "./dashboard-user";
 import { SquashToggle } from "@/components/shared/motion-primitives";
+import ThemeToggle from "@/components/shared/ThemeToggle";
 
 /** Origin-aware popups: anchored bottom (trigger above the panel). */
 const popup: Variants = {
@@ -150,6 +151,7 @@ export default function DashboardNavbar({ onToggleSidebar }: DashboardNavbarProp
         ) : null}
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <ThemeToggle className="border-0 bg-transparent shadow-none" />
           <NotificationBell />
           <UserDropdown user={navUser} />
         </div>

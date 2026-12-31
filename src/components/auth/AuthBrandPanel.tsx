@@ -110,7 +110,7 @@ export default function AuthBrandPanel({ variant = "sign-up" }: AuthBrandPanelPr
             />
           </motion.div>
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/50 to-transparent p-3 pt-10">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-bold text-foreground shadow-sm">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-bold text-foreground shadow-sm dark:bg-card/90 dark:text-card-foreground">
               <Sparkles aria-hidden="true" className="size-3.5 text-secondary" />
               Verified sellers, moderated listings
             </span>
@@ -128,7 +128,7 @@ export default function AuthBrandPanel({ variant = "sign-up" }: AuthBrandPanelPr
           <motion.li
             key={highlight.id}
             variants={fieldVariants}
-            className="flex items-start gap-3 rounded-2xl border border-white/70 bg-white/75 p-3.5 backdrop-blur-sm"
+            className="flex items-start gap-3 rounded-2xl border border-white/70 bg-white/75 p-3.5 backdrop-blur-sm dark:border-border dark:bg-card/80"
           >
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-pink-light text-primary ring-1 ring-primary/15">
               <highlight.icon aria-hidden="true" className="size-5" />

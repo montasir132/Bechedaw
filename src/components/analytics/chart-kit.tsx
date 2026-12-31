@@ -11,14 +11,16 @@ import { Tooltip } from "recharts";
 import { formatPrice } from "@/lib/marketplace-api";
 
 export const CHART_COLORS = {
-  primary: "#166534",
+  // Mid-tones chosen to stay legible on both the light card and the dark
+  // card (#273449) used in dark mode.
+  primary: "#16A34A",
   secondary: "#F59E0B",
-  success: "#15803D",
-  danger: "#DC2626",
-  blue: "#2563EB",
-  violet: "#7C3AED",
-  rose: "#E11D48",
-  teal: "#0D9488",
+  success: "#059669",
+  danger: "#EF4444",
+  blue: "#3B82F6",
+  violet: "#8B5CF6",
+  rose: "#F43F5E",
+  teal: "#14B8A6",
   slate: "#94A3B8",
 } as const;
 
@@ -38,8 +40,8 @@ export const STATUS_COLORS: Record<string, string> = {
   paid: CHART_COLORS.primary,
 };
 
-export const AXIS_TICK = { fontSize: 11, fill: "#6B7280" } as const;
-export const GRID_STROKE = "#E5E7EB";
+export const AXIS_TICK = { fontSize: 11, fill: "var(--muted-foreground)" } as const;
+export const GRID_STROKE = "var(--border)";
 
 /** Compact currency for axis ticks: $1.2k / $850. */
 export function compactMoney(n: number): string {
@@ -65,9 +67,9 @@ export function shortMonth(month: string): string {
 
 const TOOLTIP_STYLE = {
   borderRadius: 12,
-  border: "1px solid #E5E7EB",
-  background: "#FFFFFF",
-  color: "#1F2937",
+  border: "1px solid var(--border)",
+  background: "var(--card)",
+  color: "var(--foreground)",
   fontSize: 12,
   fontWeight: 600,
   boxShadow: "0 10px 25px -12px rgba(0,0,0,0.25)",
@@ -87,7 +89,7 @@ export function ChartTooltip({ money = false, format, labelFormat }: ChartToolti
   return (
     <Tooltip
       contentStyle={TOOLTIP_STYLE}
-      labelStyle={{ color: "#1F2937", fontWeight: 800, marginBottom: 4 }}
+      labelStyle={{ color: "var(--foreground)", fontWeight: 800, marginBottom: 4 }}
       itemStyle={{ padding: 0 }}
       cursor={{ fill: "rgba(22, 101, 52, 0.06)" }}
       labelFormatter={(label) => (labelFormat ? labelFormat(String(label)) : String(label))}

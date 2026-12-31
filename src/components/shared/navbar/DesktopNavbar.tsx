@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "cn";
 import NavbarLogo from "./NavbarLogo";
+import ThemeToggle from "@/components/shared/ThemeToggle";
 import PublicNavLinks from "./PublicNavLinks";
 import UserDropdown from "./UserDropdown";
 import { accountPaths, type NavUser } from "./nav-links";
@@ -32,6 +33,7 @@ export default function DesktopNavbar({ user }: DesktopNavbarProps) {
         </nav>
 
         <div className="flex items-center gap-2">
+          <ThemeToggle />
           {user ? (
             <>
               <UserDropdown user={user} />

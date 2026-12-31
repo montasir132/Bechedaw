@@ -7,6 +7,7 @@ import { Menu as MenuIcon, X } from "lucide-react";
 import { cn } from "cn";
 import MobileNavDrawer from "./MobileNavDrawer";
 import NavbarLogo from "./NavbarLogo";
+import ThemeToggle from "@/components/shared/ThemeToggle";
 import type { NavUser } from "./nav-links";
 
 interface MobileNavbarProps {
@@ -65,6 +66,7 @@ export default function MobileNavbar({ user }: MobileNavbarProps) {
         <NavbarLogo iconClassName="size-7" className="gap-1.5" />
 
         <div className="flex items-center gap-1">
+          <ThemeToggle className="border-0 bg-transparent shadow-none" />
           <motion.button
             ref={toggleRef}
             type="button"
