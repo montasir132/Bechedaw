@@ -129,69 +129,72 @@
 ================================ */
 
 .dark {
-  /* Bechedaw dark palette: bg #111827, secondary surfaces #1F2937,
-     cards #273449, borders #374151, text #F9FAFB / slate muted.
-     --primary stays #15803D so white text on filled buttons keeps AA
-     contrast (5.0:1); light emerald #34D399 is applied to text-primary
-     utilities below, where it reaches 6.5-9.2:1 on dark surfaces. */
-  --background: #111827;
-  --foreground: #f9fafb;
-  --card: #273449;
-  --card-foreground: #f9fafb;
-  --popover: #273449;
-  --popover-foreground: #f9fafb;
-  --primary: #15803d;
-  --primary-hover: #16a34a;
+  /* Soft Premium Dark: warm charcoal + soft slate + muted emerald.
+     No pure black, no neon, no heavy contrast. Surfaces step up gently
+     (bg #20242B → secondary #282E37 → card #303742 → elevated #39414D)
+     so separation comes from tone, not shadow. --primary (filled
+     surfaces) is a deeper muted emerald (#3E7A5E, white text 5.1:1);
+     the soft accent #79B99A is applied to text-primary utilities below
+     (4.5-6.8:1 on dark surfaces). Only dark tokens change — light mode,
+     the toggle, persistence and animations are untouched. */
+  --background: #20242b;
+  --foreground: #f1f2f4;
+  --card: #303742;
+  --card-foreground: #f1f2f4;
+  --popover: #39414d;
+  --popover-foreground: #f1f2f4;
+  --primary: #3e7a5e;
+  --primary-hover: #4b8a6b;
   --primary-foreground: #ffffff;
-  --secondary: #fbbf24;
-  --secondary-foreground: #422006;
-  --teal: #2dd4bf;
-  --success: #22c55e;
-  --danger: #ef4444;
-  --warning: #f59e0b;
-  --pink-light: #1e3a2b;
-  --pink-soft: #25402f;
-  --muted: #1f2937;
-  --muted-foreground: #94a3b8;
-  --accent: #1f2937;
-  --accent-foreground: #f9fafb;
-  --destructive: #ef4444;
-  --border: #374151;
-  --input: #374151;
-  --ring: #34d399;
+  --secondary: #e0b052;
+  --secondary-foreground: #3a2a05;
+  --teal: #6fb3ae;
+  --success: #5fa87c;
+  --danger: #d97070;
+  --warning: #d9a85c;
+  --pink-light: #26332c;
+  --pink-soft: #2c3a34;
+  --muted: #282e37;
+  --muted-foreground: #a8b1bf;
+  --accent: #282e37;
+  --accent-foreground: #f1f2f4;
+  --destructive: #d97070;
+  --border: #414957;
+  --input: #292f38;
+  --ring: #79b99a;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
-  --sidebar: #1f2937;
-  --sidebar-foreground: #f9fafb;
-  --sidebar-primary: #22c55e;
+  --shadow: 0 4px 20px rgba(0, 0, 0, 0.22);
+  --sidebar: #282e37;
+  --sidebar-foreground: #f1f2f4;
+  --sidebar-primary: #5fa87c;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #273449;
-  --sidebar-accent-foreground: #f9fafb;
-  --sidebar-border: #374151;
-  --sidebar-ring: #34d399;
+  --sidebar-accent: #39414d;
+  --sidebar-accent-foreground: #f1f2f4;
+  --sidebar-border: #414957;
+  --sidebar-ring: #79b99a;
 }
 
 /* Legibility lifts for text utilities in dark mode (light values are too
    dark on dark surfaces). Filled surfaces keep the deeper --primary above,
-   so white button text is unaffected. */
+   so white button text is unaffected. Softened to match the palette. */
 .dark .text-primary {
-  color: #34d399;
+  color: #79b99a;
 }
 .dark .text-success {
-  color: #4ade80;
+  color: #84c99f;
 }
 .dark .text-danger {
-  color: #f87171;
+  color: #e08a8a;
 }
 .dark .text-warning {
-  color: #fbbf24;
+  color: #e3bc77;
 }
 .dark [class~="text-[#A16207]"] {
-  color: #fbbf24;
+  color: #e3bc77;
 }
 
 /* Theme toggle: circular reveal from the toggle (View Transitions API),

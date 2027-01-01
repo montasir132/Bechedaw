@@ -11,17 +11,18 @@ import { Tooltip } from "recharts";
 import { formatPrice } from "@/lib/marketplace-api";
 
 export const CHART_COLORS = {
-  // Mid-tones chosen to stay legible on both the light card and the dark
-  // card (#273449) used in dark mode.
-  primary: "#16A34A",
-  secondary: "#F59E0B",
-  success: "#059669",
-  danger: "#EF4444",
-  blue: "#3B82F6",
-  violet: "#8B5CF6",
-  rose: "#F43F5E",
-  teal: "#14B8A6",
-  slate: "#94A3B8",
+  // Muted premium tones legible on both the light card and the soft-dark
+  // card (#303742): desaturated so charts feel calm in dark mode without
+  // disappearing on white.
+  primary: "#5FA87C",
+  secondary: "#D9A85C",
+  success: "#5FA87C",
+  danger: "#D97070",
+  blue: "#7AA2D8",
+  violet: "#A78BDB",
+  rose: "#E08A9B",
+  teal: "#6FB3AE",
+  slate: "#929AA6",
 } as const;
 
 /** Stable colour sequence for status breakdowns. */
