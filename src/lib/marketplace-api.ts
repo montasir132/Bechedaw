@@ -82,13 +82,15 @@ export type Listing = {
   categoryName: string | null;
   sellerId: string | null;
   sellerName: string | null;
+  /** Backend-computed: seller has an ACTIVE approved Premium subscription. */
+  sellerPremium?: boolean;
   status: ListingStatus;
   isFeatured: boolean;
   views: number;
   rating: { average: number; count: number };
   createdAt: string | null;
   /** Only present on the details payload. */
-  seller?: { name: string; image: string | null; businessName: string | null; memberSince: string | null; sellerStatus: string | null } | null;
+  seller?: { name: string; image: string | null; businessName: string | null; memberSince: string | null; sellerStatus: string | null; isPremium?: boolean } | null;
 };
 
 export type ReviewType = "product" | "seller";
@@ -253,6 +255,7 @@ export function normalizeListing(raw: unknown): Listing | null {
     categoryName: str(r.categoryName) || null,
     sellerId: str(r.sellerId) || null,
     sellerName: str(r.sellerName) || null,
+    sellerPremium: r.sellerPremium === true,
     status: (str(r.status) || "approved") as ListingStatus,
     isFeatured: r.isFeatured === true,
     views: Number(r.views) || 0,
@@ -781,6 +784,9 @@ export type AuditLog = {
   actorEmail?: string | null;
   targetEmail?: string | null;
   targetId?: string | null;
+  actorId?: string | null;
+  previousRole?: string | null;
+  newRole?: string | null;
   message?: string | null;
   createdAt: string | null;
 };
@@ -857,6 +863,11 @@ export async function resetPassword(input: { token: string; newPassword: string;
 export type AdminUser = {
   id: string; name: string; email: string; role: string; sellerStatus?: string | null;
   sellerSuspended?: boolean; isBlocked?: boolean; isBanned?: boolean; createdAt?: string | null;
+  /** Backend-computed active-premium flag (approved + active + unexpired). */
+  isPremium?: boolean;
+  subscriptionPlan?: string | null;
+  subscriptionStatus?: string | null;
+  subscriptionExpiresAt?: string | null;
 };
 
 export async function fetchUsers(query: Record<string, string | number | undefined> = {}, signal?: AbortSignal): Promise<PageResult<AdminUser>> {
@@ -875,6 +886,10 @@ export async function fetchUsers(query: Record<string, string | number | undefin
         isBlocked: r.isBlocked === true || r.isBanned === true,
         isBanned: r.isBanned === true,
         createdAt: str(r.createdAt) || null,
+        isPremium: r.isPremium === true,
+        subscriptionPlan: str(r.subscriptionPlan) || null,
+        subscriptionStatus: str(r.subscriptionStatus) || null,
+        subscriptionExpiresAt: str(r.subscriptionExpiresAt) || null,
       } as AdminUser;
     }),
   };

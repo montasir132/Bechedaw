@@ -30,6 +30,7 @@ import {
   type SellerStats,
 } from "@/lib/marketplace-api";
 import DashboardPageHeader from "../DashboardPageHeader";
+import PremiumSellerBadge from "@/components/shared/PremiumSellerBadge";
 import DashboardStatCard from "../DashboardStatCard";
 import DashboardTable from "../DashboardTable";
 import EmptyState from "../EmptyState";
@@ -106,12 +107,15 @@ export default function SellerOverview() {
         title="Seller Overview"
         description={`Welcome back, ${user.name.split(" ")[0]}. Listings, orders and revenue for your storefront.`}
         action={
-          <Link
-            href="/dashboard/listings/new"
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-white transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            <PlusCircle className="size-4" aria-hidden="true" /> Add listing
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {premium ? <PremiumSellerBadge size="md" /> : null}
+            <Link
+              href="/dashboard/listings/new"
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-white transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <PlusCircle className="size-4" aria-hidden="true" /> Add listing
+            </Link>
+          </div>
         }
       />
 

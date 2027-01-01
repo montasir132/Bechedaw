@@ -19,16 +19,21 @@ import type { SellerStatus } from "@/components/shared/navbar/nav-links";
 export interface SellerFlags {
   sellerStatus: SellerStatus | null;
   sellerSuspended: boolean;
+  /** Raw stored role (may be legacy "customer"/"vendor ") — callers
+   *  normalize. Read fresh from the DB so an admin role change shows up
+   *  immediately instead of waiting out the 7-day session cookie cache. */
+  role: string | null;
 }
 
-const NO_FLAGS: SellerFlags = { sellerStatus: null, sellerSuspended: false };
+const NO_FLAGS: SellerFlags = { sellerStatus: null, sellerSuspended: false, role: null };
 
-/** Minimal shape of the fields we read — `type` (not `interface`) so the
+/** Minimal shape of the fields we read - `type` (not `interface`) so the
  *  document satisfies the driver's `Document` constraint for typed queries. */
 type UserRecord = {
   _id: ObjectId | string;
   sellerStatus?: unknown;
   sellerSuspended?: unknown;
+  role?: unknown;
 };
 
 export async function readSellerFlags(userId: string): Promise<SellerFlags> {
@@ -39,13 +44,17 @@ export async function readSellerFlags(userId: string): Promise<SellerFlags> {
     const _id = ObjectId.isValid(userId) ? new ObjectId(userId) : userId;
     const doc = await getDatabase()
       .collection<UserRecord>("user")
-      .findOne({ $or: [{ _id }, { _id: userId }] }, { projection: { sellerStatus: 1, sellerSuspended: 1 } });
+      .findOne({ $or: [{ _id }, { _id: userId }] }, { projection: { sellerStatus: 1, sellerSuspended: 1, role: 1 } });
 
     const raw = typeof doc?.sellerStatus === "string" ? doc.sellerStatus : null;
     const sellerStatus: SellerStatus | null =
       raw === "approved" || raw === "pending" || raw === "rejected" ? raw : null;
 
-    return { sellerStatus, sellerSuspended: doc?.sellerSuspended === true };
+    return {
+      sellerStatus,
+      sellerSuspended: doc?.sellerSuspended === true,
+      role: typeof doc?.role === "string" ? doc.role : null,
+    };
   } catch {
     // Fail open to "never applied": nav falls back to the buyer entry and
     // the backend keeps enforcing the real state.

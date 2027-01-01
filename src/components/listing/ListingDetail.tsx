@@ -13,6 +13,7 @@ import { formatDate, formatPrice, type Listing, type Review } from "@/lib/market
 import type { UserRole } from "@/components/shared/navbar/nav-links";
 import { CONDITION_LABELS, CONDITION_TONES } from "@/components/marketplace/marketplace-data";
 import ListingActions from "./ListingActions";
+import PremiumSellerBadge from "@/components/shared/PremiumSellerBadge";
 import ListingGallery from "./ListingGallery";
 import ReviewsSection, { Stars } from "./ReviewsSection";
 import SellerReviews from "./SellerReviews";
@@ -149,6 +150,7 @@ export default function ListingDetail({
                       {seller.sellerStatus}
                     </span>
                   )}
+                  {seller?.isPremium ? <PremiumSellerBadge size="md" /> : null}
                 </p>
                 <p className="mt-0.5 truncate text-sm text-muted-foreground">
                   {seller?.businessName || "Independent seller"}

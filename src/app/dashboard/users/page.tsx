@@ -2,17 +2,20 @@
 
 /**
  * Admin "Manage Users": GET /getUsers (search + role filter + pagination)
- * with block/unblock (PATCH /blockUser/:id), promote to seller
- * (PATCH /promoteToSeller/:id) and suspend/reinstate seller
- * (PATCH /suspendSeller/:id). Admins can never be granted via promote — the
- * server enforces that, and the action is hidden for admin rows here.
+ * with block/unblock (PATCH /blockUser/:id), direct role assignment
+ * (PATCH /updateUserRole/:id — Buyer/Seller/Admin, no seller application
+ * needed, confirmed before applying, audited server-side), suspend/reinstate
+ * seller (PATCH /suspendSeller/:id), a backend-computed Premium Seller
+ * badge, and per-user role-change history (GET /getAuditLogs).
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { Ban, ShieldCheck, Search, UserRound, UserPlus, PauseCircle, PlayCircle } from "lucide-react";
+import { ArrowRight, Ban, History, ShieldCheck, Search, UserRound, PauseCircle, PlayCircle } from "lucide-react";
 import { toast } from "@heroui/react";
 import { ApiError } from "@/lib/menu-api";
-import { formatDate, promoteToSeller, suspendSeller, type AdminUser } from "@/lib/marketplace-api";
+import { fetchAuditLogs, formatDate, suspendSeller, updateUserRole, type AdminUser, type AuditLog } from "@/lib/marketplace-api";
+import PremiumSellerBadge from "@/components/shared/PremiumSellerBadge";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { fetchAdminUsers, setUserBlocked } from "@/components/dashboard/admin/admin-api";
 import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 import DashboardTable from "@/components/dashboard/DashboardTable";
@@ -101,7 +104,8 @@ function ManageUsersContent() {
 
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [blockTarget, setBlockTarget] = useState<AdminUser | null>(null);
-  const [promoteTarget, setPromoteTarget] = useState<AdminUser | null>(null);
+  const [roleTarget, setRoleTarget] = useState<{ user: AdminUser; nextRole: "user" | "seller" | "admin" } | null>(null);
+  const [historyTarget, setHistoryTarget] = useState<AdminUser | null>(null);
   const [suspendTarget, setSuspendTarget] = useState<AdminUser | null>(null);
 
   async function act(key: string, fn: () => Promise<string>, success: string, successDesc?: string): Promise<boolean> {
@@ -134,15 +138,16 @@ function ManageUsersContent() {
     if (ok) setBlockTarget(null);
   }
 
-  async function confirmPromote() {
-    if (!promoteTarget) return;
+  async function confirmRoleChange() {
+    if (!roleTarget) return;
+    const { user, nextRole } = roleTarget;
     const ok = await act(
-      `promote:${promoteTarget.id}`,
-      () => promoteToSeller(promoteTarget.id),
-      "User promoted to seller",
-      `${promoteTarget.name || promoteTarget.email} can now manage listings.`
+      `role:${user.id}`,
+      () => updateUserRole(user.id, nextRole),
+      "Role updated",
+      `${user.name || user.email} is now a ${ROLE_LABELS[nextRole]?.toLowerCase() ?? nextRole}.`
     );
-    if (ok) setPromoteTarget(null);
+    if (ok) setRoleTarget(null);
   }
 
   async function confirmSuspend() {
@@ -164,7 +169,7 @@ function ManageUsersContent() {
     <>
       <DashboardPageHeader
         title="Manage Users"
-        description="Search every account, filter by role, block users, promote buyers to sellers or suspend sellers."
+        description="Search every account, assign roles directly (Buyer / Seller / Admin), block users, suspend sellers and review role-change history."
       />
 
       {/* Toolbar */}
@@ -240,6 +245,15 @@ function ManageUsersContent() {
                     >
                       {role ? ROLE_LABELS[role] ?? role : "—"}
                     </span>
+                    {u.isPremium ? (
+                      <span className="mt-1.5 block">
+                        <PremiumSellerBadge />
+                      </span>
+                    ) : u.subscriptionPlan === "premium" ? (
+                      <span className="mt-1 block text-[11px] font-semibold text-muted-foreground">
+                        Premium inactive{u.subscriptionStatus ? ` (${u.subscriptionStatus})` : ""}
+                      </span>
+                    ) : null}
                   </td>
                   <td className="px-4 py-3">
                     {role === "seller" ? (
@@ -282,17 +296,35 @@ function ManageUsersContent() {
                         </button>
                       )}
 
-                      {role === "user" && (
-                        <button
-                          type="button"
-                          onClick={() => setPromoteTarget(u)}
-                          disabled={busyKey !== null}
-                          aria-label={`Promote ${u.name || u.email} to seller`}
-                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-secondary/40 bg-secondary/10 px-3 text-xs font-bold text-secondary transition-colors hover:bg-secondary/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary disabled:opacity-50"
-                        >
-                          <UserPlus className="size-3.5" aria-hidden="true" /> Promote to seller
-                        </button>
+                      {!isSelf && role && (
+                        <label className="inline-flex items-center gap-1.5">
+                          <span className="sr-only">Change role for {u.name || u.email}</span>
+                          <select
+                            value={role}
+                            disabled={busyKey !== null}
+                            aria-label={`Change role for ${u.name || u.email}`}
+                            onChange={(e) => {
+                              const next = e.target.value as "user" | "seller" | "admin";
+                              if (next !== role) setRoleTarget({ user: u, nextRole: next });
+                            }}
+                            className="h-9 w-28 rounded-lg border border-border bg-card px-2 text-xs font-bold text-foreground outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-50"
+                          >
+                            <option value="user">Buyer</option>
+                            <option value="seller">Seller</option>
+                            <option value="admin">Admin</option>
+                          </select>
+                        </label>
                       )}
+
+                      <button
+                        type="button"
+                        onClick={() => setHistoryTarget(u)}
+                        disabled={busyKey !== null}
+                        aria-label={`View role-change history for ${u.name || u.email}`}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-bold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
+                      >
+                        <History className="size-3.5" aria-hidden="true" /> History
+                      </button>
 
                       {role === "seller" && (
                         <button
@@ -352,14 +384,28 @@ function ManageUsersContent() {
       />
 
       <ConfirmDialog
-        open={promoteTarget !== null}
-        onOpenChange={(open) => !open && busyKey === null && setPromoteTarget(null)}
-        title="Promote to seller?"
-        message={`${promoteTarget?.name || promoteTarget?.email || "This user"} gains the seller role and can start creating listings immediately. Admin accounts can never be promoted.`}
-        confirmLabel="Promote"
+        open={roleTarget !== null}
+        onOpenChange={(open) => !open && busyKey === null && setRoleTarget(null)}
+        title={
+          roleTarget
+            ? `Change role to ${ROLE_LABELS[roleTarget.nextRole] ?? roleTarget.nextRole}?`
+            : "Change role?"
+        }
+        message={
+          roleTarget
+            ? roleChangeMessage(roleTarget.user, roleTarget.nextRole)
+            : ""
+        }
+        confirmLabel={roleTarget ? `Set ${ROLE_LABELS[roleTarget.nextRole] ?? roleTarget.nextRole}` : "Confirm"}
+        destructive={
+          roleTarget !== null &&
+          (roleTarget.nextRole === "admin" || normalizeRole(roleTarget.user.role) === "admin")
+        }
         busy={busyKey !== null}
-        onConfirm={() => void confirmPromote()}
+        onConfirm={() => void confirmRoleChange()}
       />
+
+      <RoleHistoryDialog user={historyTarget} onClose={() => setHistoryTarget(null)} />
 
       <ConfirmDialog
         open={suspendTarget !== null}
@@ -376,6 +422,90 @@ function ManageUsersContent() {
         onConfirm={() => void confirmSuspend()}
       />
     </>
+  );
+}
+
+/** Confirmation copy per transition (server enforces the same rules). */
+function roleChangeMessage(user: AdminUser, nextRole: "user" | "seller" | "admin"): string {
+  const who = user.name || user.email || "This user";
+  const prev = normalizeRole(user.role);
+  if (nextRole === "seller") {
+    return `${who} becomes an approved Seller immediately — no seller application needed. The 3-free-listing limit applies; Premium is NOT granted automatically.`;
+  }
+  if (nextRole === "admin") {
+    return `${who} gains full administrator permissions, including user, listing and subscription management.`;
+  }
+  if (prev === "seller") {
+    return `${who} becomes a Buyer and loses seller access. Existing listings, orders and transaction history are preserved — nothing is deleted.`;
+  }
+  if (prev === "admin") {
+    return `${who} loses administrator permissions and marketplace access changes to Buyer.`;
+  }
+  return `${who} becomes a Buyer.`;
+}
+
+/** Role-change audit history for one user (GET /getAuditLogs?action=role_change&targetId=). */
+function RoleHistoryDialog({ user, onClose }: { user: AdminUser | null; onClose: () => void }) {
+  const [items, setItems] = useState<AuditLog[]>([]);
+  const [state, setState] = useState<{ key: string; status: "error" | "ready" }>({ key: "", status: "ready" });
+  const [errorMsg, setErrorMsg] = useState("");
+
+  const requestKey = user?.id ?? "";
+  const status: "loading" | "error" | "ready" = state.key === requestKey ? state.status : "loading";
+
+  useEffect(() => {
+    if (!user) return;
+    const ac = new AbortController();
+    fetchAuditLogs({ action: "role_change", targetId: user.id, limit: 20 }, ac.signal)
+      .then((r) => {
+        if (ac.signal.aborted) return;
+        setItems(r.items);
+        setState({ key: requestKey, status: "ready" });
+      })
+      .catch((e: unknown) => {
+        if (ac.signal.aborted || (e as Error).name === "AbortError") return;
+        setErrorMsg(e instanceof ApiError ? e.message : "Couldn't load role history.");
+        setState({ key: requestKey, status: "error" });
+      });
+    return () => ac.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+
+  return (
+    <Dialog open={user !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Role history — {user?.name || user?.email || "User"}</DialogTitle>
+          <DialogDescription>Every administrator role change for this account, newest first.</DialogDescription>
+        </DialogHeader>
+        {status === "loading" ? (
+          <LoadingState label="Loading role history…" />
+        ) : status === "error" ? (
+          <ErrorState title="Couldn't load role history" message={errorMsg} />
+        ) : items.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
+            No role changes recorded for this user yet.
+          </p>
+        ) : (
+          <ul className="max-h-80 space-y-2 overflow-y-auto pr-1">
+            {items.map((log) => (
+              <li key={log.id} className="rounded-xl border border-border bg-muted/30 px-3.5 py-2.5">
+                <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-foreground">
+                  <span className="capitalize">{log.previousRole ?? "?"}</span>
+                  <ArrowRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                  <span className="capitalize">{log.newRole ?? "?"}</span>
+                  <span className="ml-auto text-xs font-semibold text-muted-foreground">{formatDate(log.createdAt)}</span>
+                </p>
+                <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                  by {log.actorEmail || "an administrator"}
+                  {log.message ? ` · ${log.message}` : ""}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 

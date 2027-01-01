@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
+import { readSellerFlags } from "@/lib/seller-flags";
 import { normalizeRole, type UserRole } from "@/components/shared/navbar/nav-links";
 
 /**
@@ -10,5 +11,9 @@ import { normalizeRole, type UserRole } from "@/components/shared/navbar/nav-lin
  */
 export async function getSessionRole(): Promise<UserRole | null> {
   const session = await auth.api.getSession({ headers: await headers() });
-  return normalizeRole(session?.user.role as string | null);
+  const user = session?.user;
+  if (!user) return null;
+  // DB role first (fresh after admin role changes), session claim fallback.
+  const flags = await readSellerFlags(user.id);
+  return normalizeRole(flags.role) ?? normalizeRole(user.role as string | null);
 }

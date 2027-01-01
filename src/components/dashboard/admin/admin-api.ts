@@ -180,6 +180,10 @@ export async function fetchAdminUsers(query: Query = {}, signal?: AbortSignal): 
         isBlocked: r.isBlocked === true || r.isBanned === true,
         isBanned: r.isBanned === true,
         createdAt: str(r.createdAt) || null,
+        isPremium: r.isPremium === true,
+        subscriptionPlan: str(r.subscriptionPlan) || null,
+        subscriptionStatus: str(r.subscriptionStatus) || null,
+        subscriptionExpiresAt: str(r.subscriptionExpiresAt) || null,
       } as AdminUser;
     }),
   };

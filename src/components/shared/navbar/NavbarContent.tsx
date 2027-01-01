@@ -11,19 +11,18 @@ export default async function NavbarContent() {
 
   let navUser: NavUser | null = null;
   if (user) {
-    // Maps legacy "customer"/"vendor " spellings to user/seller/admin.
-    const role = normalizeRole(user.role as string | null);
-    // sellerStatus/sellerSuspended live on the user document, not in the
-    // Better Auth session — read them directly (admins never need them).
-    const flags =
-      role && role !== "admin"
-        ? await readSellerFlags(user.id)
-        : { sellerStatus: null, sellerSuspended: false };
+    // Role/seller state live on the user document, not reliably in the
+    // Better Auth session (7-day cookie cache can serve a stale role after
+    // an admin change). DB wins; session claim is the fallback. Maps
+    // legacy "customer"/"vendor " spellings to user/seller/admin.
+    const flags = await readSellerFlags(user.id);
+    const role = normalizeRole(flags.role) ?? normalizeRole(user.role as string | null);
     navUser = {
       name: user.name,
       image: user.image ?? null,
       role,
-      ...flags,
+      sellerStatus: role === "admin" ? null : flags.sellerStatus,
+      sellerSuspended: role === "admin" ? false : flags.sellerSuspended,
     };
   }
 

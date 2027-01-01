@@ -19,13 +19,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   if (!u) redirect(`/sign-in?next=${encodeURIComponent("/dashboard")}`);
 
-  const role = normalizeRole(u.role as string | null);
+  // DB role wins over the session claim: an admin role change must take
+  // effect on the next navigation, not after the 7-day cookie cache lapses.
+  // (Display/routing only — the API re-reads the role from the DB itself.)
+  const flags = await readSellerFlags(u.id);
+  const role = normalizeRole(flags.role) ?? normalizeRole(u.role as string | null);
   if (!role) redirect("/");
-
-  const flags =
-    role !== "admin"
-      ? await readSellerFlags(u.id)
-      : { sellerStatus: null, sellerSuspended: false };
 
   const user: DashboardUser = {
     id: u.id,
@@ -33,7 +32,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
     email: u.email,
     image: u.image ?? null,
     role,
-    ...flags,
+    sellerStatus: role === "admin" ? null : flags.sellerStatus,
+    sellerSuspended: role === "admin" ? false : flags.sellerSuspended,
   };
 
   return <DashboardShell user={user}>{children}</DashboardShell>;
